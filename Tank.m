@@ -20,38 +20,42 @@ classdef Tank
 
             % hull frame
                 baseBody = rigidBody("hull");
-                addBody(tank.BodyTree,baseBody,tank.BodyTree.BaseName);
+                addVisual(baseBody, "Mesh", "Hull.stl")
+                addBody(tank.BodyTree,baseBody,tank.BodyTree.BaseName)
             
             % turret frame
                 turretBody = rigidBody("turret");
+                addVisual(turretBody, "Mesh", "Turret.stl")
                 turretJoint = rigidBodyJoint("turretJoint","revolute");
-                setFixedTransform(turretJoint,trvec2tform([0, 0, 0.5]));
+                setFixedTransform(turretJoint,trvec2tform([0, 0, 0.62]));
                 turretBody.Joint = turretJoint;
                 addBody(tank.BodyTree,turretBody,"hull");
 
             % Countermeasure 1
                 cm1Yaw = rigidBody("cm1Yaw");
+                addVisual(cm1Yaw, "Mesh", "CMYaw.stl")
                 cm1YawJoint = rigidBodyJoint("cm1YawJoint","revolute");
-                setFixedTransform(cm1YawJoint,trvec2tform([0, 0.5, 0.5]));
+                setFixedTransform(cm1YawJoint,trvec2tform([0.25, 0, 0.3]));
                 cm1Yaw.Joint = cm1YawJoint;
                 addBody(tank.BodyTree,cm1Yaw,"turret");
 
                 cm1Pitch = rigidBody("cm1Pitch");
+                addVisual(cm1Pitch, "Mesh", "CMPitch.stl")
                 cm1PitchJoint = rigidBodyJoint("cm1PitchJoint","revolute");
-                setFixedTransform(cm1PitchJoint,trvec2tform([0, 0, 0])); % singularity here 
+                setFixedTransform(cm1PitchJoint,trvec2tform([0, 0, 0.4]));
                 cm1Pitch.Joint = cm1PitchJoint;
                 addBody(tank.BodyTree,cm1Pitch,"cm1Yaw");
 
                 cm1 = rigidBody("cm1");
                 cm1Joint = rigidBodyJoint("cm1Joint","fixed");
-                setFixedTransform(cm1Joint,trvec2tform([0, 0.2, 0]));
+                setFixedTransform(cm1Joint,trvec2tform([0.4, 0, 0.03]));
                 cm1.Joint = cm1Joint;
                 addBody(tank.BodyTree,cm1,"cm1Pitch");
 
             % Countermeasure 2
                 cm2Yaw = rigidBody("cm2Yaw");
                 cm2YawJoint = rigidBodyJoint("cm2YawJoint","revolute");
-                setFixedTransform(cm2YawJoint,trvec2tform([0, -0.5, 0.5]));
+                setFixedTransform(cm2YawJoint,trvec2tform([-0.5, 0, 0.5]));
                 cm2Yaw.Joint = cm2YawJoint;
                 addBody(tank.BodyTree,cm2Yaw,"turret");
 
