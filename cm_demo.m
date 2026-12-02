@@ -1,17 +1,9 @@
 cm = CM(1, 0.5);
 threat_mount = [10, 2, 3];
 q = cm.get_targeting(threat_mount);
-cm.set_pos(q(1), q(2));   % configure the gimbal to the solution
+% cm.set_pos(q(1), q(2));   % configure the gimbal to the solution
 
-% forward kinematics to get tip
-% TODO make this a cm func
-T = getTransform(cm.BodyTree, q, 'launcher', 'mount_base');
-tip = T(1:3, 4)';
-aim = (T(1:3, 1:3) * [0; 0; 1])'; %tube faces Z
-
-%use norm to get line lenght and scale past targ
-ray_len = 1.1 * norm(threat_mount - tip);
-ray_end = tip + aim * ray_len; %lin scale aim by len
+[tip, ray_end] = cm.get_ray(q, threat_mount);
 
 %plot
 figure;

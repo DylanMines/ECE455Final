@@ -1,6 +1,9 @@
 classdef CM
 % TODO: add lock out region
 
+% NOTE: for now I'm not adding a mass matrix or grav, we can do that later
+%   G(q) will be 0 for the dynamics; Mass will be some internal default
+
 properties
     BodyTree
     gimbal_q      % [yaw; pitch] last commanded configuration (col format)
@@ -66,6 +69,22 @@ methods
             pitch (1,1) double
         end
         cm.gimbal_q = [yaw; pitch];
+    end
+
+    function [tip, ray_end] = get_ray(cm, q, threat_Fmount, overshoot)
+        arguments
+            cm (1,1) CM
+            q (2,1) double
+            threat_Fmount (1,3) double % threat in CM mount frame
+            overshoot (1,1) double = 1.1
+        end
+        % forward kinematics to get tip
+        T = getTransform(cm.BodyTree, q, 'launcher', 'mount_base');
+        tip = T(1:3, 4)';
+        aim = (T(1:3, 1:3) * [0; 0; 1])'; %tube faces Z
+        %use norm to get line lenght and scale past targ
+        ray_len = overshoot * norm(threat_Fmount - tip);
+        ray_end = tip + aim * ray_len; %lin scale aim by len
     end
 
     function q_target = get_targeting(cm, threat_report)
