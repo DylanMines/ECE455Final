@@ -1,5 +1,5 @@
 cm = CM(1, 0.5);
-threat_mount = [10, 2, 3];
+threat_mount = [4, 2, 3];
 q = cm.get_targeting(threat_mount);
 % cm.set_pos(q(1), q(2));   % configure the gimbal to the solution
 
@@ -32,19 +32,36 @@ hold(fax, 'off');
 
 cm = cm.set_pos(0,0);
 
+report_times = (0:0.5:40).';
+%static threat
+threat_reprts = ones(numel(report_times),1) * threat_mount;
+
 %shot across y
-report_times = (0:0.5:5).';
-threat_reprts = [ ...
-    10*ones(numel(report_times), 1), ...
-    linspace(-10, 10, numel(report_times)).', ...
-     3*ones(numel(report_times), 1) ];
+% threat_reprts = [ ...
+%     10*ones(numel(report_times), 1), ...
+%     linspace(-10, 10, numel(report_times)).', ...
+%      3*ones(numel(report_times), 1) ];
 
 t_step = 0.1;
 [t, q, qdot] = cm.sim_tracking(report_times, threat_reprts, t_step);
 
 figure(2)
 for k = 1:length(t)
-    show(cm.BodyTree,q(:,k));
+    fax = show(cm.BodyTree,q(:,k));
+    plot3(fax, threat_mount(1), threat_mount(2), threat_mount(3), ...
+        'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
+    text(fax, threat_mount(1), threat_mount(2), threat_mount(3), ' Threat');
+    %show ray
+    [tip, ray_end] = cm.get_ray(q(:,k), threat_mount);
+    plot3(fax, ...
+        [tip(1), ray_end(1)], ...
+        [tip(2), ray_end(2)], ...
+        [tip(3), ray_end(3)], ...
+        'r-', 'LineWidth', 2);
+    axis(fax, 'equal');
+    axis(fax, 'padded');
+    grid(fax, 'on');
+    hold(fax, 'off');
     drawnow
 end
 
