@@ -61,6 +61,7 @@ methods
 
     function set_pos(cm, yaw, pitch)
         arguments
+            cm (1,1) CM
             yaw (1,1) double
             pitch (1,1) double
         end
@@ -71,6 +72,7 @@ methods
         %Solve gimbal angles that point the tube at the threat.
         %   threat_report -> [x y z] of the threat in the mount_base frame
         arguments
+            cm (1,1) CM
             threat_report (1,3) double
         end
         solver = generalizedInverseKinematics( ...
@@ -81,4 +83,5 @@ methods
         %TODO maybe we will care about solverInfo in some use case. TBD
         %TODO lock out region
     end
+end
 end

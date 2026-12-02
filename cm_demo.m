@@ -5,7 +5,7 @@ cm.set_pos(q(1), q(2));   % configure the gimbal to the solution
 
 % forward kinematics to get tip
 % TODO make this a cm func
-T = getTransform(cm.BodyTree, q, 'mount_base', 'launcher');
+T = getTransform(cm.BodyTree, q, 'launcher', 'mount_base');
 tip = T(1:3, 4)';
 aim = (T(1:3, 1:3) * [0; 0; 1])'; %tube faces Z
 
