@@ -1,8 +1,10 @@
-classdef CM
+classdef CM < handle
 % TODO: add lock out region
 
-% NOTE: for now I'm not adding a mass matrix or grav, we can do that later
-%   G(q) will be 0 for the dynamics; Mass will be some internal default
+% all threat reports are in frame of the mount base
+
+% NOTE: for now I'm not adding a mass matrix,  we can do that later
+%   Mass will be some internal default
 
 properties
     BodyTree
@@ -59,10 +61,12 @@ methods
         launcherBody.Joint = launcherJoint;
         addBody(cm.BodyTree, launcherBody, "barrel");
 
+        cm.BodyTree.Gravity = [0 0 -9.81];
+
         cm.gimbal_q = [0; 0];
     end
 
-    function set_pos(cm, yaw, pitch)
+    function cm = set_pos(cm, yaw, pitch)
         arguments
             cm (1,1) CM
             yaw (1,1) double
@@ -101,6 +105,56 @@ methods
         [q_target, solverInfo] = solver(cm.gimbal_q, aimCstr);
         %TODO maybe we will care about solverInfo in some use case. TBD
         %TODO lock out region
+    end
+
+    function [t,q,qdot] = sim_tracking(cm, report_times, threat_reports, t_step)
+        % q is 2D gimbal_q at each t passed in with threat reports
+        % threat_reports is a list of discrite threat readings from sensor
+        %   over the desired time span of the sim
+        % To make the ode call work I had to learn example:
+        %   "ODE with Time-Dependent Terms"
+        % From:
+        %   https://www.mathworks.com/help/matlab/ref/ode45.html
+        arguments
+            cm (1,1) CM
+            report_times (:,1) double
+            threat_reports (:,3) double
+            t_step (1,1) double
+        end
+
+        %handle that lets controller get threat at time t
+        threat_at_t = @(time) interp1( ...
+            report_times, threat_reports, time, 'linear');
+        
+        controller_handle = @(t,x) (controller(cm, t, x, threat_at_t(t)));
+
+        [t,x] = ode45( ...
+            controller_handle, ...
+            report_times(1):t_step:report_times(end), ...
+            [cm.gimbal_q;0;0]);
+
+        q = x(:,1:2)';
+        qdot = x(:,3:end)';
+    end
+
+    function xdot = controller(cm,t,x,threat_report)
+        q = x(1:2);
+        qdot = x(3:4);
+        
+        q_d = cm.get_targeting(threat_report); %hmm how will tr get passed in??
+
+        Kp = 0.04;
+        Kd = 0.40;
+
+        u = Kp * (q_d - q) - Kd * qdot; %<- @Team: feel free tp play with this
+            % -Kp drives it away form desired
+        M = massMatrix(cm.BodyTree, q);
+        G = gravityTorque(cm.BodyTree, q);
+        C = velocityProduct(cm.BodyTree, q, qdot);
+        tau = M*u + C + G;
+
+        qddot = forwardDynamics(cm.BodyTree, q, qdot, tau);
+        xdot = [qdot; qddot];
     end
 end
 end

@@ -27,3 +27,32 @@ axis(fax, 'equal');
 axis(fax, 'padded');
 grid(fax, 'on');
 hold(fax, 'off');
+
+%% ================
+
+cm = cm.set_pos(0,0);
+
+%shot across y
+report_times = (0:0.5:5).';
+threat_reprts = [ ...
+    10*ones(numel(report_times), 1), ...
+    linspace(-10, 10, numel(report_times)).', ...
+     3*ones(numel(report_times), 1) ];
+
+t_step = 0.1;
+[t, q, qdot] = cm.sim_tracking(report_times, threat_reprts, t_step);
+
+figure(2)
+for k = 1:length(t)
+    show(cm.BodyTree,q(:,k));
+    drawnow
+end
+
+figure(3)
+subplot(2,1,1)
+plot(t,q,'linewidth',2)
+legend('$q_1$', '$q_2$', '$q_3$', 'interpreter', 'latex')
+subplot(2,1,2)
+plot(t,qdot,'linewidth',2)
+xlabel('$t$', 'Interpreter','latex')
+legend('$\dot{q}_1$', '$\dot{q}_2$', '$\dot{q}_3$', 'interpreter', 'latex')
