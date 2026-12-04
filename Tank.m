@@ -3,14 +3,17 @@ classdef Tank
 
     properties
         BodyTree
+        CMs
     end
 
     methods
-        function tank = Tank(sensorArragement)
+        function tank = Tank(len_mast, len_barrel, sensorArragement)
             %Construct an instance of this class. Usage: tnak(1) or tank(4)
             %   Create a new tank tankect. sensorArragement is either 1
             %   (360) or 4 (corners). 
             arguments
+                len_mast (1,1) double
+                len_barrel (1,1) double  
                 sensorArragement (1,1) {mustBeMember(sensorArragement, [1, 4])} = 1
             end
             % base
@@ -31,46 +34,14 @@ classdef Tank
                 turretBody.Joint = turretJoint;
                 addBody(tank.BodyTree,turretBody,"hull");
 
-            %FIXME: replace cms with new cm class
             % Countermeasure 1
-                cm1Yaw = rigidBody("cm1Yaw");
-                addVisual(cm1Yaw, "Mesh", "CMYaw.stl")
-                cm1YawJoint = rigidBodyJoint("cm1YawJoint","revolute");
-                setFixedTransform(cm1YawJoint,trvec2tform([0.25, 0, 0.3]));
-                cm1Yaw.Joint = cm1YawJoint;
-                addBody(tank.BodyTree,cm1Yaw,"turret");
-
-                cm1Pitch = rigidBody("cm1Pitch");
-                addVisual(cm1Pitch, "Mesh", "CMPitch.stl")
-                cm1PitchJoint = rigidBodyJoint("cm1PitchJoint","revolute");
-                setFixedTransform(cm1PitchJoint,trvec2tform([0, 0, 0.4]));
-                cm1Pitch.Joint = cm1PitchJoint;
-                addBody(tank.BodyTree,cm1Pitch,"cm1Yaw");
-
-                cm1 = rigidBody("cm1");
-                cm1Joint = rigidBodyJoint("cm1Joint","fixed");
-                setFixedTransform(cm1Joint,trvec2tform([0.4, 0, 0.03]));
-                cm1.Joint = cm1Joint;
-                addBody(tank.BodyTree,cm1,"cm1Pitch");
+            cm1 = CM(len_mast, len_barrel, trvec2tform([0.25 0 0.3]), '_cm1');
+            addSubtree(tank.BodyTree, "turret", cm1.BodyTree);
 
             % Countermeasure 2
-                cm2Yaw = rigidBody("cm2Yaw");
-                cm2YawJoint = rigidBodyJoint("cm2YawJoint","revolute");
-                setFixedTransform(cm2YawJoint,trvec2tform([-0.5, 0, 0.5]));
-                cm2Yaw.Joint = cm2YawJoint;
-                addBody(tank.BodyTree,cm2Yaw,"turret");
-
-                cm2Pitch = rigidBody("cm2Pitch");
-                cm2PitchJoint = rigidBodyJoint("cm2PitchJoint","revolute");
-                setFixedTransform(cm2PitchJoint,trvec2tform([0, 0, 0])); % wrist singularity here 
-                cm2Pitch.Joint = cm2PitchJoint;
-                addBody(tank.BodyTree,cm2Pitch,"cm2Yaw");
-
-                cm2 = rigidBody("cm2");
-                cm2Joint = rigidBodyJoint("cm2Joint","fixed");
-                setFixedTransform(cm2Joint,trvec2tform([0, -0.2, 0]));
-                cm2.Joint = cm2Joint;
-                addBody(tank.BodyTree,cm2,"cm2Pitch");
+            cm2 = CM(len_mast, len_barrel, trvec2tform([-0.25 0 0.3]) * axang2tform([0 0 1 pi]), '_cm2');
+            addSubtree(tank.BodyTree, "turret", cm2.BodyTree);
+            tank.CMs = {cm1, cm2};
 
             % Sensors
                 if sensorArragement == 1
@@ -125,6 +96,22 @@ classdef Tank
             point_report = cm_transfrom * [threat_report.' ; 1];
             target_pos = point_report(1:3).';
         end
+        
+        %CM targeting is done in base frame(turret once attached), convert sensor -> turret then input to CM targeting
+        function target_turret = sensor_to_turret(tank, target_sensor, sensor, configuration)
+            arguments
+                tank (1,1) Tank
+                target_sensor (1,3) double
+                sensor (1,1) string
+                configuration = homeConfiguration(tank.BodyTree)
+            end
+
+            T_turret_sensor = getTransform( ...
+                tank.BodyTree, configuration, sensor, "turret");
+
+            point_turret = T_turret_sensor * [target_sensor.'; 1];
+            target_turret = point_turret(1:3).';
+        end
 
         function thowaway_example_1(tank, threat_gps, configuration);
             arguments
@@ -135,11 +122,11 @@ classdef Tank
             fprintf("\nThreat at GPS [%.3f %.3f %.3f]\n", threat_gps);
             threat_report = tank.get_threat_report(threat_gps, configuration);
             fprintf("\nthreat seen by sensors at [%.3f %.3f %.3f]\n", threat_report);
-            target_pos = tank.get_targeting(threat_report, 'cm1', configuration);
+            target_pos = tank.get_targeting(threat_report, 'launcher_cm1', configuration);
             fprintf("\nThreat at seen by Counter Measure 1 at [%.3f %.3f %.3f]\n", target_pos);
 
             %check and display
-            checkT = getTransform(tank.BodyTree, configuration, 'cm1', 'base'); %cm to GPS
+            checkT = getTransform(tank.BodyTree, configuration, 'launcher_cm1', 'base'); %cm to GPS
             cm_pos = checkT(1:3, 4); %start
             checkEnd = checkT * [target_pos.'; 1]; %end
             

@@ -11,10 +11,11 @@ properties
     gimbal_q      % [yaw; pitch] last commanded configuration (col format)
     len_mast      % mount point -> elevation gimbal (vertical offset)
     len_barrel    % elevation gimbal -> muzzle / tool origin
+    tag           % unique identifier for this CM instance
 end
 
 methods
-    function cm = CM(len_mast, len_barrel)
+    function cm = CM(len_mast, len_barrel, mountTform, tag)
         %Construct an instance of this class.
         %   len_mast   -> height of the mast; yaw pivot at the mount,
         %                 elevation gimbal sits at the top
@@ -23,43 +24,48 @@ methods
         arguments
             len_mast (1,1) double
             len_barrel (1,1) double
+            mountTform (4,4) double = eye(4)
+            tag (1,:) char = '_cm'
         end
         cm.len_mast = len_mast;
         cm.len_barrel = len_barrel;
+        cm.tag = tag;
 
         % base
         cm.BodyTree = rigidBodyTree;
         cm.BodyTree.DataFormat = 'col';
-        cm.BodyTree.BaseName = 'mount_base';
+        cm.BodyTree.BaseName = ['mount_base', tag];
 
         % mast: yaw pivot right where the CM mounts to the turret
-        mastBody = rigidBody("mast");
-        mastJoint = rigidBodyJoint("yawJoint", "revolute");
+        mastBody = rigidBody("mast" + tag);
+        mastJoint = rigidBodyJoint(['yawJoint', tag], "revolute");
         mastJoint.JointAxis = [0 0 1];                     % spin about vertical
-        setFixedTransform(mastJoint, trvec2tform([0 0 0])); % pivot at the mount
+        setFixedTransform(mastJoint, mountTform); % pivot at the mount
         mastBody.Joint = mastJoint;
+        addVisual(mastBody, "Mesh", "CMYaw.stl")
         addBody(cm.BodyTree, mastBody, cm.BodyTree.BaseName);
 
         % elevation gimbal at the top of the mast.
         % Right-hand rule about -y tips the +x boresight UP, so
         % positive pitch = elevation.
-        barrelBody = rigidBody("barrel");
-        barrelJoint = rigidBodyJoint("pitchJoint", "revolute");
+        barrelBody = rigidBody("barrel" + tag);
+        barrelJoint = rigidBodyJoint(['pitchJoint', tag], "revolute");
         barrelJoint.JointAxis = [0 -1 0];
         setFixedTransform(barrelJoint, trvec2tform([0 0 len_mast])); % gimbal at mast top
         barrelBody.Joint = barrelJoint;
-        addBody(cm.BodyTree, barrelBody, "mast");
+        addVisual(barrelBody, "Mesh", "CMPitch.stl")
+        addBody(cm.BodyTree, barrelBody, ['mast', tag]);
 
         % launcher (tool): frame at the muzzle with +z out the tube.
         % offset down the x of the barrel.
         % the rotation sets the frame convention that constraintAiming aims.
         % Need +z muzzle for inversken solver to work.
-        launcherBody = rigidBody("launcher");
-        launcherJoint = rigidBodyJoint("launcherJoint", "fixed");
+        launcherBody = rigidBody(['launcher', tag]);
+        launcherJoint = rigidBodyJoint(['launcherJoint', tag], "fixed");
         setFixedTransform(launcherJoint, ...
-            trvec2tform([len_barrel 0 0]) * eul2tform([0 pi/2 0]));
+            trvec2tform([len_barrel 0 0.03]) * eul2tform([0 pi/2 0]));
         launcherBody.Joint = launcherJoint;
-        addBody(cm.BodyTree, launcherBody, "barrel");
+        addBody(cm.BodyTree, launcherBody, ['barrel', tag]);
 
         cm.BodyTree.Gravity = [0 0 -9.81];
 
@@ -83,7 +89,7 @@ methods
             overshoot (1,1) double = 1.1
         end
         % forward kinematics to get tip
-        T = getTransform(cm.BodyTree, q, 'launcher', 'mount_base');
+        T = getTransform(cm.BodyTree, q, ['launcher', cm.tag], cm.BodyTree.BaseName);
         tip = T(1:3, 4)';
         aim = (T(1:3, 1:3) * [0; 0; 1])'; %tube faces Z
         %use norm to get line lenght and scale past targ
@@ -100,7 +106,7 @@ methods
         end
         solver = generalizedInverseKinematics( ...
             "RigidBodyTree", cm.BodyTree, "ConstraintInputs", {"aiming"});
-        aimCstr = constraintAiming("launcher");
+        aimCstr = constraintAiming(['launcher', cm.tag]);
         aimCstr.TargetPoint = threat_report;
         [q_target, solverInfo] = solver(cm.gimbal_q, aimCstr);
         %TODO maybe we will care about solverInfo in some use case. TBD
