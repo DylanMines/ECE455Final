@@ -9,24 +9,10 @@ classdef CM < handle
 properties
     BodyTree
     gimbal_q      % [yaw; pitch] last commanded configuration (col format)
-    len_mast      % mount point -> elevation gimbal (vertical offset)
-    len_barrel    % elevation gimbal -> muzzle / tool origin
 end
 
 methods
-    function cm = CM(len_mast, len_barrel)
-        %Construct an instance of this class.
-        %   len_mast   -> height of the mast; yaw pivot at the mount,
-        %                 elevation gimbal sits at the top
-        %   len_barrel -> length of the barrel; tool ('launcher') at the tip
-        %To avoid clipping ensure the mast is taller than the barrel
-        arguments
-            len_mast (1,1) double
-            len_barrel (1,1) double
-        end
-        cm.len_mast = len_mast;
-        cm.len_barrel = len_barrel;
-
+    function cm = CM()
         % base
         cm.BodyTree = rigidBodyTree;
         cm.BodyTree.DataFormat = 'col';
@@ -34,6 +20,7 @@ methods
 
         % mast: yaw pivot right where the CM mounts to the turret
         mastBody = rigidBody("mast");
+        addVisual(mastBody, "Mesh", "CMYaw.stl")
         mastJoint = rigidBodyJoint("yawJoint", "revolute");
         mastJoint.JointAxis = [0 0 1];                     % spin about vertical
         setFixedTransform(mastJoint, trvec2tform([0 0 0])); % pivot at the mount
@@ -44,9 +31,10 @@ methods
         % Right-hand rule about -y tips the +x boresight UP, so
         % positive pitch = elevation.
         barrelBody = rigidBody("barrel");
+        addVisual(barrelBody, "Mesh", "CMPitch.stl")
         barrelJoint = rigidBodyJoint("pitchJoint", "revolute");
         barrelJoint.JointAxis = [0 -1 0];
-        setFixedTransform(barrelJoint, trvec2tform([0 0 len_mast])); % gimbal at mast top
+        setFixedTransform(barrelJoint, trvec2tform([0 0 0.4])); % gimbal at mast top
         barrelBody.Joint = barrelJoint;
         addBody(cm.BodyTree, barrelBody, "mast");
 
@@ -57,7 +45,7 @@ methods
         launcherBody = rigidBody("launcher");
         launcherJoint = rigidBodyJoint("launcherJoint", "fixed");
         setFixedTransform(launcherJoint, ...
-            trvec2tform([len_barrel 0 0]) * eul2tform([0 pi/2 0]));
+            trvec2tform([0.4 0 0.03]) * eul2tform([0 pi/2 0]));
         launcherBody.Joint = launcherJoint;
         addBody(cm.BodyTree, launcherBody, "barrel");
 

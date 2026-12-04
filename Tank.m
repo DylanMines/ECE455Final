@@ -33,27 +33,37 @@ classdef Tank
 
             %FIXME: replace cms with new cm class
             % Countermeasure 1
-                cm1Yaw = rigidBody("cm1Yaw");
-                addVisual(cm1Yaw, "Mesh", "CMYaw.stl")
-                cm1YawJoint = rigidBodyJoint("cm1YawJoint","revolute");
-                setFixedTransform(cm1YawJoint,trvec2tform([0.25, 0, 0.3]));
-                cm1Yaw.Joint = cm1YawJoint;
-                addBody(tank.BodyTree,cm1Yaw,"turret");
+                cm1Mount = rigidBody("cm1Mount");
+                cm1MountJoint = rigidBodyJoint("cm1MountJoint", "fixed");
+                setFixedTransform(cm1MountJoint,trvec2tform([0.25, 0, 0.3]));
+                cm1Mount.Joint = cm1MountJoint;
+                addBody(tank.BodyTree, cm1Mount, "turret");
+                
+                cm1 = CM();
+                addSubtree(tank.BodyTree, "cm1Mount", cm1.BodyTree);
 
-                cm1Pitch = rigidBody("cm1Pitch");
-                addVisual(cm1Pitch, "Mesh", "CMPitch.stl")
-                cm1PitchJoint = rigidBodyJoint("cm1PitchJoint","revolute");
-                setFixedTransform(cm1PitchJoint,trvec2tform([0, 0, 0.4]));
-                cm1Pitch.Joint = cm1PitchJoint;
-                addBody(tank.BodyTree,cm1Pitch,"cm1Yaw");
+            % Countermeasure 1 old
+                % cm1Yaw = rigidBody("cm1Yaw");
+                % addVisual(cm1Yaw, "Mesh", "CMYaw.stl")
+                % cm1YawJoint = rigidBodyJoint("cm1YawJoint","revolute");
+                % setFixedTransform(cm1YawJoint,trvec2tform([0.25, 0, 0.3]));
+                % cm1Yaw.Joint = cm1YawJoint;
+                % addBody(tank.BodyTree,cm1Yaw,"turret");
 
-                cm1 = rigidBody("cm1");
-                cm1Joint = rigidBodyJoint("cm1Joint","fixed");
-                setFixedTransform(cm1Joint,trvec2tform([0.4, 0, 0.03]));
-                cm1.Joint = cm1Joint;
-                addBody(tank.BodyTree,cm1,"cm1Pitch");
+                % cm1Pitch = rigidBody("cm1Pitch");
+                % addVisual(cm1Pitch, "Mesh", "CMPitch.stl")
+                % cm1PitchJoint = rigidBodyJoint("cm1PitchJoint","revolute");
+                % setFixedTransform(cm1PitchJoint,trvec2tform([0, 0, 0.4]));
+                % cm1Pitch.Joint = cm1PitchJoint;
+                % addBody(tank.BodyTree,cm1Pitch,"cm1Yaw");
+                %
+                % cm1 = rigidBody("cm1");
+                % cm1Joint = rigidBodyJoint("cm1Joint","fixed");
+                % setFixedTransform(cm1Joint,trvec2tform([0.4, 0, 0.03]));
+                % cm1.Joint = cm1Joint;
+                % addBody(tank.BodyTree,cm1,"cm1Pitch");
 
-            % Countermeasure 2
+            % Countermeasure 2 old
                 cm2Yaw = rigidBody("cm2Yaw");
                 cm2YawJoint = rigidBodyJoint("cm2YawJoint","revolute");
                 setFixedTransform(cm2YawJoint,trvec2tform([-0.5, 0, 0.5]));
