@@ -84,12 +84,12 @@ methods
         %   threat_report -> [x y z] of the threat in the mount_base frame
         arguments
             cm (1,1) CM
-            threat_report (1,3) double
+            threat_cm (1,3) double
         end
         solver = generalizedInverseKinematics( ...
             "RigidBodyTree", cm.BodyTree, "ConstraintInputs", {"aiming"});
         aimCstr = constraintAiming("launcher");
-        aimCstr.TargetPoint = threat_report;
+        aimCstr.TargetPoint = threat_cm;
         [q_target, solverInfo] = solver(cm.gimbal_q, aimCstr);
         %TODO maybe we will care about solverInfo in some use case. TBD
         %TODO lock out region

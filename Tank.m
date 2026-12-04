@@ -3,6 +3,7 @@ classdef Tank
 
     properties
         BodyTree
+        cm1
     end
 
     methods
@@ -39,8 +40,8 @@ classdef Tank
                 cm1Mount.Joint = cm1MountJoint;
                 addBody(tank.BodyTree, cm1Mount, "turret");
                 
-                cm1 = CM();
-                addSubtree(tank.BodyTree, "cm1Mount", cm1.BodyTree);
+                tank.cm1 = CM();
+                addSubtree(tank.BodyTree, "cm1Mount", tank.cm1.BodyTree);
 
             % Countermeasure 1 old
                 % cm1Yaw = rigidBody("cm1Yaw");
@@ -118,13 +119,14 @@ classdef Tank
                 threat_gps (1,3) double
                 configuration = homeConfiguration(tank.BodyTree)
             end
-            s = 'sensor' % later do sensor selection
-            sensor_transfrom = tank.getFrameTransform(s configuration);
+            s = 'sensor'; % later do sensor selection
+            sensor_transfrom = tank.getFrameTransform(s, configuration);
 
             point_sensor = sensor_transfrom * [threat_gps.';1];
             hull_transform = getTransform( ...
-                tank.BodyTree, configuration, 'hull', s);
-            threat_report = (hull_transform * point_sensor)(1:3);
+                tank.BodyTree, configuration, s, 'hull');
+            threat_report = (hull_transform * point_sensor)
+            threat_report = threat_report(1:3);
         end      
 
         %Convert threat report to frame of CM base.
@@ -137,28 +139,37 @@ classdef Tank
             end
             
             transform = getTransform( ...
-                tank.BodyTree, configuration, cm_mount, 'hull');
-            tr_handoff = ([threat_report.';1] * transform)(1:3);
+                tank.BodyTree, configuration, 'hull', cm_mount);
+            tr_handoff = (transform * [threat_report.';1]);
+            tr_handoff = tr_handoff(1:3);
         end
 
         % Main Sim Function
-        function log = defeat(tank, threat_gps, configuration)
+        function results = defeat(tank, threat_gps, configuration)
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
                 configuration = homeConfiguration(tank.BodyTree)
             end
-            threat_report = tank.get_threat_report(threat_report, configuration);
-            fprintf("Threat @GPS[%.3f %.3f %.3f] seen by tank as @HUL[%.3f%.3f%.3f], ...
+            threat_report = tank.get_threat_report(threat_gps, configuration);
+            fprintf("Threat @GPS[%.3f %.3f %.3f] seen by tank as @HUL[%.3f%.3f%.3f]", ...
                 threat_gps, threat_report);
 
             %give TR to CM; for now hard sel CM1
-            threat_cm = assign_cm(threat_report, "cm1Mount", configuration);
+            threat_cm = tank.assign_cm(threat_report, "cm1Mount", configuration);
 
             %TODO run sim to get all Time points; for now just snap
-            q_aim = CM1.get_targeting(threat_cm);
+            q_aim = tank.cm1.get_targeting(threat_cm);
             
-            log = [1, q_aim, 0, CM1.get_ray(q_aim, threat_cm)]; %[time, q, qdot, [ray]]
+            %get ray and convert to GPS
+            [tip, ray_end] = tank.cm1.get_ray(q_aim, threat_cm);
+            transform = getTransform(tank.BodyTree, configuration, "cm1Mount" ,"base");
+            tip = (transform * [tip.';1]);
+            tip = tip(1:3);
+            ray_end = (transform * [ray_end.';1]);
+            ray_end = ray_end(1:3);
+
+            results = [1, q_aim.', 0, tip.', ray_end.']; %[time, q, qdot, [ray]]
         end
 
         %% TO BE DELETED
