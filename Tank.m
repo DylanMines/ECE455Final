@@ -111,20 +111,40 @@ classdef Tank
         end
 
         %for now just for single 360 sensor
-        %returns threat as seen by sensor
+        %returns threat as seen by sensor in Hull Frame
         function threat_report = get_threat_report(tank, threat_gps, configuration);
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
                 configuration = homeConfiguration(tank.BodyTree)
             end
-            sensor_transfrom = tank.getFrameTransform('sensor', configuration);
+            s = 'sensor' % later do sensor selection
+            sensor_transfrom = tank.getFrameTransform(s configuration);
 
             point_sensor = sensor_transfrom * [threat_gps.';1];
-            threat_report = point_sensor(1:3).';
+            hull_transform = getTransform( ...
+                tank.BodyTree, configuration, 'hull', s);
+            threat_report = (hull_transform * point_sensor)(1:3);
         end      
 
-        %TO BE DELETED
+        %Convert threat report to frame of CM base.
+        function tr_handoff = assign_cm(tank, threat_report, cm_mount, configuration);
+            arguments
+                tank (1,1) Tank
+                threat_gps (1,3) double
+                cm_mount (1,1) string
+                configuration = homeConfiguration(tank.BodyTree)
+            end
+            
+            transform = getTransform( ...
+                tank.BodyTree, configuration, cm_mount, 'hull');
+            tr_handoff = ([threat_report.';1] * transform)(1:3);
+        end
+
+        % Main Sim Function
+        % function defeat(tank
+
+        %% TO BE DELETED
         function target_pos = get_targeting(tank, threat_report, cm, configuration);
             arguments
                 tank (1,1) Tank
@@ -137,7 +157,7 @@ classdef Tank
             target_pos = point_report(1:3).';
         end
 
-        %TO BE DELETED
+        %% TO BE DELETED
         function thowaway_example_1(tank, threat_gps, configuration);
             arguments
                 tank(1,1) Tank
