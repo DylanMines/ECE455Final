@@ -31,6 +31,7 @@ classdef Tank
                 turretBody.Joint = turretJoint;
                 addBody(tank.BodyTree,turretBody,"hull");
 
+            %FIXME: replace cms with new cm class
             % Countermeasure 1
                 cm1Yaw = rigidBody("cm1Yaw");
                 addVisual(cm1Yaw, "Mesh", "CMYaw.stl")
