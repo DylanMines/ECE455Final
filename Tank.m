@@ -131,7 +131,7 @@ classdef Tank
         function tr_handoff = assign_cm(tank, threat_report, cm_mount, configuration);
             arguments
                 tank (1,1) Tank
-                threat_gps (1,3) double
+                threat_report (1,3) double
                 cm_mount (1,1) string
                 configuration = homeConfiguration(tank.BodyTree)
             end
@@ -142,7 +142,24 @@ classdef Tank
         end
 
         % Main Sim Function
-        % function defeat(tank
+        function log = defeat(tank, threat_gps, configuration)
+            arguments
+                tank (1,1) Tank
+                threat_gps (1,3) double
+                configuration = homeConfiguration(tank.BodyTree)
+            end
+            threat_report = tank.get_threat_report(threat_report, configuration);
+            fprintf("Threat @GPS[%.3f %.3f %.3f] seen by tank as @HUL[%.3f%.3f%.3f], ...
+                threat_gps, threat_report);
+
+            %give TR to CM; for now hard sel CM1
+            threat_cm = assign_cm(threat_report, "cm1Mount", configuration);
+
+            %TODO run sim to get all Time points; for now just snap
+            q_aim = CM1.get_targeting(threat_cm);
+            
+            log = [1, q_aim, 0, CM1.get_ray(q_aim, threat_cm)]; %[time, q, qdot, [ray]]
+        end
 
         %% TO BE DELETED
         function target_pos = get_targeting(tank, threat_report, cm, configuration);

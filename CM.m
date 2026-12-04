@@ -79,7 +79,7 @@ methods
         ray_end = tip + aim * ray_len; %lin scale aim by len
     end
 
-    function q_target = get_targeting(cm, threat_report)
+    function q_target = get_targeting(cm, threat_cm)
         %Solve gimbal angles that point the tube at the threat.
         %   threat_report -> [x y z] of the threat in the mount_base frame
         arguments
