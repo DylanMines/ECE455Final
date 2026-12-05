@@ -4,6 +4,7 @@ classdef Tank
     properties
         BodyTree
         CMs
+        Sensors
         configuration
     end
 
@@ -19,6 +20,7 @@ classdef Tank
                 sensorArragement (1,1) {mustBeMember(sensorArragement, [1, 4])} = 1
                 hide_cm2 (1,1) logical = false
             end
+
             % base
             tank.BodyTree = rigidBodyTree;
             tank.BodyTree.DataFormat = 'col';
@@ -50,25 +52,50 @@ classdef Tank
                 tank.CMs = {cm1};
             end
 
+            tank.configuration = homeConfiguration(tank.BodyTree);
+
             % Sensors
                 if sensorArragement == 1
-                    sensor = rigidBody("sensor");
+                    sensor = rigidBody("sensor1");
                     sensorJoint = rigidBodyJoint("sensorJoint","fixed");
                     setFixedTransform(sensorJoint,trvec2tform([0, 0, 0.5]));
                     sensor.Joint = sensorJoint;
                     addBody(tank.BodyTree,sensor,"hull");
+                    sensor1 = Sensor( ...
+                        getTransform( ...
+                            tank.BodyTree, ... 
+                            tank.configuration, ...
+                            'base', 'sensor1'), ...
+                        180);
+                    tank.Sensors = {sensor1};
                 elseif sensorArragement == 4
                     for i = 1:4
                         sensor = rigidBody("sensor" + i);
                         sensorJoint = rigidBodyJoint("sensor" + i + "Joint","fixed");
+                        %translate to corner of tank
+                        %rotate so z+ is sensor center view and Y+ is up
+                        %this took me some struggles
+                        t3d_corner = [0.4 1.3 0.7;
+                                    -0.4 1.3 0.7;
+                                    -0.4 -1.2 0.5;
+                                    0.4 -1.20 0.5];
                         angle = (i-1)*pi/2 + pi/4;
-                        setFixedTransform(sensorJoint,trvec2tform([0.5*cos(angle), 0.5*sin(angle), 0.5]));
+                        setFixedTransform( ...
+                            sensorJoint,trvec2tform(t3d_corner(i,:)) * ...
+                            eul2tform([angle, pi/2, pi/2], 'ZXY'));
+
                         sensor.Joint = sensorJoint;
                         addBody(tank.BodyTree,sensor,"hull");
+                        s = Sensor( ...
+                            getTransform( ...
+                                tank.BodyTree, ... 
+                                tank.configuration, ...
+                                "base", "sensor"+i), ...
+                            30);
+                        tank.Sensors{i} = s;
                     end
                 end
 
-                tank.configuration = homeConfiguration(tank.BodyTree);
 
         end
 
@@ -93,16 +120,34 @@ classdef Tank
             new_point = new_point(1:3).';
         end
 
-        %for now just for single 360 sensor
         %returns threat in TURRET frame and name of sensors that see the threat
         function [threat_report, sensors] = get_threat_report(tank, threat_gps);
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
             end
-            sensors = ["sensor"];
-            sensor_detect = tank.frame_transfer('base', sensors(1), threat_gps)
-            threat_report = tank.frame_transfer(sensors(1), "turret", sensor_detect);
+            sensors = {};
+            sensor_detects = {};
+            threat_report = NaN(1,3);
+
+            for i = 1:numel(tank.Sensors)
+                s = tank.Sensors{i};
+                [detect, sensor_detect] = s.detect(threat_gps);
+                if detect
+                    sensors{end+1} = "sensor"+i;
+                    sensor_detects{end+1} = sensor_detect;
+                    fprintf("%s spots threat @[%.3f, %.3f, %.3f] in its own frame\n", ...
+                        sensors{end}, sensor_detect);
+                else
+                    fprintf("%s ~~NO THREAT~~\n", "sensor"+i);
+                end
+            end
+
+            if ~isempty(sensor_detects)
+                % first detect -> Turret Frame
+                threat_report = tank.frame_transfer( ...
+                    sensors{1}, "turret", sensor_detects{1});
+            end
         end      
     end
 end

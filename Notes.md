@@ -17,7 +17,7 @@
 - [ ] saturation attack
 
 # Presentation
- - [ ] What/why is APS (active protection)
+- [ ] What/why is APS (active protection)
     - hard vs soft kill
     - ground vehicles are multi frame -> target response is hard
 - [ ] Our Robot tree
@@ -29,3 +29,5 @@
 - [ ] gaps
     - moving tank
     - hitting a bullet with a bullet
+    - multi type sensors; sensor error
+        - sensor fusion to get resolve single threat

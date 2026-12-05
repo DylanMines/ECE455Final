@@ -147,7 +147,11 @@ methods
         q = x(1:2);
         qdot = x(3:4);
         
-        q_d = cm.get_targeting(threat_report); %hmm how will tr get passed in??
+        if any(isnan(threat_report))
+            q_d = q; %tracking lost, come to stop
+        else
+            q_d = cm.get_targeting(threat_report); %hmm how will tr get passed in??
+        end
 
         Kp = 0.04;
         Kd = 0.40;
