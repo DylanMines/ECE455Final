@@ -127,6 +127,20 @@ classdef Tank
             new_point = new_point(1:3).';
         end
 
+        function drawSensors(tank, ax, threat_gps, dPlot)
+            % Create-or-update every sensor's dot + FOV on ax, colored
+            % by whether that sensor currently detects threat_gps.
+            arguments
+                tank (1,1) Tank
+                ax (1,1) matlab.graphics.axis.Axes
+                threat_gps (1,3) double
+                dPlot (1,1) double {mustBePositive}
+            end
+            for i = 1:numel(tank.Sensors)
+                tank.Sensors{i}.drawFOV(ax, threat_gps, dPlot);
+            end
+        end
+
         %returns threat in TURRET frame and name of sensors that see the threat
         function [threat_report, sensors_idx] = get_threat_report(tank, threat_gps);
             arguments

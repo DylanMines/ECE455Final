@@ -36,37 +36,9 @@ plot3(ax, target(1), target(2), target(3), ...
     'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
 text(ax, target(1), target(2), target(3), ' Threat');
 
-% Sensor dots + FOV frustums. Static threat: detected flags set once
-% from the initial get_threat_report call above.
-sensorPos = zeros(numel(scn2.Sensors), 3);
-detectedFlags = false(1, numel(scn2.Sensors));
-for i = 1:numel(scn2.Sensors)
-    sObj = scn2.Sensors{i};
-    sensorPos(i,:) = sObj.getPositionGPS();
-end
-if ~isempty(sensors_idx)
-    detectedFlags(sensors_idx) = true;
-end
-
-sensorColors = repmat([0.55 0.55 0.55], numel(scn2.Sensors), 1);
-for i = find(detectedFlags)
-    sensorColors(i,:) = [0 1 0];
-end
-
-sensorDots = scatter3(ax, sensorPos(:,1), sensorPos(:,2), sensorPos(:,3), ...
-    90, sensorColors, 'filled', 'MarkerEdgeColor', 'k');
-
+% Sensor dots + FOV (recolored per frame below)
 dPlot = 4;
-fovFaces = [1 2 3; 1 3 4; 1 4 5; 1 5 2; 2 3 4; 2 4 5];
-fovPatches = gobjects(1, numel(scn2.Sensors));
-for i = 1:numel(scn2.Sensors)
-    sObj = scn2.Sensors{i};
-    fovPatches(i) = patch(ax, ...
-        'Vertices', sObj.getFOVVerticesWorld(dPlot), ...
-        'Faces', fovFaces, ...
-        'FaceColor', sensorColors(i,:), 'FaceAlpha', 0.08, ...
-        'EdgeColor', sensorColors(i,:), 'EdgeAlpha', 0.45);
-end
+scn2.drawSensors(ax, target, dPlot);
 
 rayLine = plot3(ax, nan, nan, nan, 'r-', 'LineWidth', 2);
 
@@ -82,6 +54,7 @@ for k = 1:length(t)
     to_base = getTransform(scn2.BodyTree, config, 'turret', 'base');
     show(scn2.BodyTree, config, 'Parent', ax, ...
         'PreservePlot', false, 'FastUpdate', true);
+    scn2.drawSensors(ax, target, dPlot);
 
     [tip, ray_end] = cm1.get_ray(q(:,k), threat_report);
     %Convert to base frame, get_ray returns info in turret frame
