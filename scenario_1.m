@@ -14,13 +14,15 @@ end
 
 target = [x y z]; %input custom value here if you want
 
-target_turret_frame = scn1.sensor_to_turret(scn1.get_threat_report(target, homeConfiguration(scn1.BodyTree)), "sensor", homeConfiguration(scn1.BodyTree));
+[threat_report, sensors] = scn1.get_threat_report(target); 
+fprintf("%s spotted threat @[%.3f, %.3f, %.3f] in TURRET Frame\n", ...
+    sensors(1), threat_report);
 cm1 = scn1.CMs{1};
 
 report_times = (0:0.5:40).';
 
 %static threat
-threat_reprts = ones(numel(report_times),1) * target_turret_frame;
+threat_reprts = ones(numel(report_times),1) * threat_report;
 
 t_step = 0.1;
 [t, q, qdot] = cm1.sim_tracking(report_times, threat_reprts, t_step);
@@ -50,7 +52,7 @@ for k = 1:length(t)
     show(scn1.BodyTree, config, 'Parent', ax, ...
         'PreservePlot', false, 'FastUpdate', true);
 
-    [tip, ray_end] = cm1.get_ray(q(:,k), target_turret_frame);
+    [tip, ray_end] = cm1.get_ray(q(:,k), threat_report);
     %Convert to base frame, get_ray returns info in turret frame
     tip = hom2cart((to_base * cart2hom(tip)')');
     ray_end = hom2cart((to_base * cart2hom(ray_end)')');
@@ -62,3 +64,7 @@ for k = 1:length(t)
     drawnow limitrate
     pause(0.01)
 end
+
+%%TODO: fig that is zoom in of moving CM
+%%TODO: Hw9 style q and qdot plots + aim error plot
+%%TODO: randomize tank and threat

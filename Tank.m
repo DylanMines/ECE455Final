@@ -4,6 +4,7 @@ classdef Tank
     properties
         BodyTree
         CMs
+        configuration
     end
 
     methods
@@ -67,96 +68,41 @@ classdef Tank
                     end
                 end
 
+                tank.configuration = homeConfiguration(tank.BodyTree);
+
         end
-        function transform = getFrameTransform(tank, frame, configuration)
+
+        function set_tank_config(tank, configuration)
             arguments
                 tank (1,1) Tank
-                frame (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
+                configuration (1,:) double
             end
-            transform = getTransform(tank.BodyTree, configuration, 'base', frame);
+            tank.configuration = configuration;
+        end
+
+        function new_point = frame_transfer(tank, start_frame, end_frame, poi)
+            arguments
+                tank (1,1) Tank
+                start_frame (1,1) string
+                end_frame (1,1) string
+                poi (1,3) double
+            end
+            t = getTransform(tank.BodyTree, tank.configuration, ...
+                start_frame, end_frame);
+            new_point = t * [poi.'; 1];
+            new_point = new_point(1:3).';
         end
 
         %for now just for single 360 sensor
-        %returns threat as seen by sensor
-        function threat_report = get_threat_report(tank, threat_gps, configuration);
+        %returns threat in TURRET frame and name of sensors that see the threat
+        function [threat_report, sensors] = get_threat_report(tank, threat_gps);
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
-                configuration = homeConfiguration(tank.BodyTree)
             end
-            sensor_transfrom = tank.getFrameTransform('sensor', configuration);
-
-            point_sensor = sensor_transfrom * [threat_gps.';1];
-            threat_report = point_sensor(1:3).';
+            sensors = ["sensor"];
+            sensor_detect = tank.frame_transfer('base', sensors(1), threat_gps)
+            threat_report = tank.frame_transfer(sensors(1), "turret", sensor_detect);
         end      
-
-        function target_pos = get_targeting(tank, threat_report, cm, configuration);
-            arguments
-                tank (1,1) Tank
-                threat_report (1,3) double
-                cm (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-            cm_transfrom = getTransform(tank.BodyTree, configuration, 'sensor', cm);
-            point_report = cm_transfrom * [threat_report.' ; 1];
-            target_pos = point_report(1:3).';
-        end
-        
-        %CM targeting is done in base frame(turret once attached), convert sensor -> turret then input to CM targeting
-        function target_turret = sensor_to_turret(tank, target_sensor, sensor, configuration)
-            arguments
-                tank (1,1) Tank
-                target_sensor (1,3) double
-                sensor (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-
-            T_turret_sensor = getTransform( ...
-                tank.BodyTree, configuration, sensor, "turret");
-
-            point_turret = T_turret_sensor * [target_sensor.'; 1];
-            target_turret = point_turret(1:3).';
-        end
-
-        function thowaway_example_1(tank, threat_gps, configuration);
-            arguments
-                tank(1,1) Tank
-                threat_gps (1,3) double
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-            fprintf("\nThreat at GPS [%.3f %.3f %.3f]\n", threat_gps);
-            threat_report = tank.get_threat_report(threat_gps, configuration);
-            fprintf("\nthreat seen by sensors at [%.3f %.3f %.3f]\n", threat_report);
-            target_pos = tank.get_targeting(threat_report, 'launcher_cm1', configuration);
-            fprintf("\nThreat at seen by Counter Measure 1 at [%.3f %.3f %.3f]\n", target_pos);
-
-            %check and display
-            checkT = getTransform(tank.BodyTree, configuration, 'launcher_cm1', 'base'); %cm to GPS
-            cm_pos = checkT(1:3, 4); %start
-            checkEnd = checkT * [target_pos.'; 1]; %end
-            
-            figure;
-            %show tank
-            ftank = show(tank.BodyTree, configuration);
-            hold(ftank, 'on');
-
-            %show threat
-            plot3(ftank, threat_gps(1), threat_gps(2), threat_gps(3), ...
-                'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
-            text(ftank, threat_gps(1), threat_gps(2), threat_gps(3), ' Threat');
-
-            %show trace
-            plot3(ftank, ...
-                [cm_pos(1), checkEnd(1)], ...
-                [cm_pos(2), checkEnd(2)], ...
-                [cm_pos(3), checkEnd(3)], ...
-                'r-', 'LineWidth', 2);
-
-            axis(ftank, 'equal');
-            axis(ftank, 'padded');
-            grid(ftank, 'on');
-            hold(ftank, 'off');
-        end
     end
 end
