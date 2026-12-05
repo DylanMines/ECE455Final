@@ -55,48 +55,47 @@ classdef Tank
             tank.configuration = homeConfiguration(tank.BodyTree);
 
             % Sensors
-                if sensorArragement == 1
-                    sensor = rigidBody("sensor1");
-                    sensorJoint = rigidBodyJoint("sensorJoint","fixed");
-                    setFixedTransform(sensorJoint,trvec2tform([0, 0, 0.5]));
+            if sensorArragement == 1
+                sensor = rigidBody("sensor1");
+                sensorJoint = rigidBodyJoint("sensorJoint","fixed");
+                setFixedTransform(sensorJoint,trvec2tform([0, 0, 0.5]));
+                sensor.Joint = sensorJoint;
+                addBody(tank.BodyTree,sensor,"hull");
+                sensor1 = Sensor( ...
+                    getTransform( ...
+                        tank.BodyTree, ... 
+                        tank.configuration, ...
+                        'base', 'sensor1'), ...
+                    180);
+                tank.Sensors = {sensor1};
+            elseif sensorArragement == 4
+                for i = 1:4
+                    sensor = rigidBody("sensor" + i);
+                    sensorJoint = rigidBodyJoint("sensor" + i + "Joint","fixed");
+                    %translate to corner of tank
+                    %rotate so z+ is sensor center view and Y+ is up
+                    %this took me some struggles
+                    t3d_corner = [0.4 1.3 0.7;
+                                -0.4 1.3 0.7;
+                                -0.4 -1.2 0.5;
+                                0.4 -1.20 0.5];
+                    angle = (i-1)*pi/2 + pi/4;
+                    setFixedTransform( ...
+                        sensorJoint,trvec2tform(t3d_corner(i,:)) * ...
+                        eul2tform([angle, pi/2, pi/2], 'ZXY'));
+
                     sensor.Joint = sensorJoint;
                     addBody(tank.BodyTree,sensor,"hull");
-                    sensor1 = Sensor( ...
+                    s = Sensor( ...
+                        "sensor"+i, ...
                         getTransform( ...
                             tank.BodyTree, ... 
                             tank.configuration, ...
-                            'base', 'sensor1'), ...
-                        180);
-                    tank.Sensors = {sensor1};
-                elseif sensorArragement == 4
-                    for i = 1:4
-                        sensor = rigidBody("sensor" + i);
-                        sensorJoint = rigidBodyJoint("sensor" + i + "Joint","fixed");
-                        %translate to corner of tank
-                        %rotate so z+ is sensor center view and Y+ is up
-                        %this took me some struggles
-                        t3d_corner = [0.4 1.3 0.7;
-                                    -0.4 1.3 0.7;
-                                    -0.4 -1.2 0.5;
-                                    0.4 -1.20 0.5];
-                        angle = (i-1)*pi/2 + pi/4;
-                        setFixedTransform( ...
-                            sensorJoint,trvec2tform(t3d_corner(i,:)) * ...
-                            eul2tform([angle, pi/2, pi/2], 'ZXY'));
-
-                        sensor.Joint = sensorJoint;
-                        addBody(tank.BodyTree,sensor,"hull");
-                        s = Sensor( ...
-                            getTransform( ...
-                                tank.BodyTree, ... 
-                                tank.configuration, ...
-                                "base", "sensor"+i), ...
-                            30);
-                        tank.Sensors{i} = s;
-                    end
+                            "base", "sensor"+i), ...
+                        60);
+                    tank.Sensors{i} = s;
                 end
-
-
+            end
         end
 
         function set_tank_config(tank, configuration)
@@ -105,6 +104,13 @@ classdef Tank
                 configuration (1,:) double
             end
             tank.configuration = configuration;
+        end
+
+        function pos = get_sensor_pos()
+            pos = {};
+            for i = 1:numel(tank.Sensors)
+                pos{end+1} = tank.Sensors{i}.getPositionGPS();
+            end
         end
 
         function new_point = frame_transfer(tank, start_frame, end_frame, poi)
@@ -121,12 +127,12 @@ classdef Tank
         end
 
         %returns threat in TURRET frame and name of sensors that see the threat
-        function [threat_report, sensors] = get_threat_report(tank, threat_gps);
+        function [threat_report, sensors_idx] = get_threat_report(tank, threat_gps);
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
             end
-            sensors = {};
+            sensors_idx = [];
             sensor_detects = {};
             threat_report = NaN(1,3);
 
@@ -134,10 +140,10 @@ classdef Tank
                 s = tank.Sensors{i};
                 [detect, sensor_detect] = s.detect(threat_gps);
                 if detect
-                    sensors{end+1} = "sensor"+i;
+                    sensors_idx(end+1) = i;
                     sensor_detects{end+1} = sensor_detect;
                     fprintf("%s spots threat @[%.3f, %.3f, %.3f] in its own frame\n", ...
-                        sensors{end}, sensor_detect);
+                        "sensor"+i, sensor_detect);
                 else
                     fprintf("%s ~~NO THREAT~~\n", "sensor"+i);
                 end
@@ -146,7 +152,7 @@ classdef Tank
             if ~isempty(sensor_detects)
                 % first detect -> Turret Frame
                 threat_report = tank.frame_transfer( ...
-                    sensors{1}, "turret", sensor_detects{1});
+                    "sensor"+sensors_idx(1), "turret", sensor_detects{1});
             end
         end      
     end
