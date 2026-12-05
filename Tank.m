@@ -8,6 +8,11 @@ classdef Tank
         configuration
     end
 
+    properties (Constant)
+        FOVNormals = [1 1 1; 1 -1 1; -1 1 1; -1 -1 1]
+        FOVThreshold = 5
+    end
+
     methods
         function tank = Tank(len_mast, len_barrel, sensorArragement, hide_cm2)
             %Construct an instance of this class. Usage: tnak(1) or tank(4)
@@ -139,6 +144,26 @@ classdef Tank
             for i = 1:numel(tank.Sensors)
                 tank.Sensors{i}.drawFOV(ax, threat_gps, dPlot);
             end
+        end
+
+        %Only use with 2 CMs, if 1 CM then assume 360 degree coverage
+        function available = can_intercept(tank, target_sensor, sensor, configuration)
+            arguments
+                tank (1,1) Tank
+                target_sensor (1,3) double
+                sensor (1,1) string
+                configuration = homeConfiguration(tank.BodyTree)
+            end
+            T_hull_sensor = getTransform(tank.BodyTree, configuration, sensor, "hull");
+            target_hull_hom = T_hull_sensor * [target_sensor(:); 1];
+            p = target_hull_hom(1:3);
+            H1 = tank.FOVNormals(1:2, :);
+            H2 = tank.FOVNormals(3:4, :);
+            K = tank.FOVThreshold * ones(2, 1);
+
+            cm1_available = all(-H1 * p <= -K);
+            cm2_available = all(-H2 * p <= -K);
+            available = [cm1_available, cm2_available];
         end
 
         %returns threat in TURRET frame and name of sensors that see the threat
