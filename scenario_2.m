@@ -37,7 +37,7 @@ plot3(ax, target(1), target(2), target(3), ...
 text(ax, target(1), target(2), target(3), ' Threat');
 
 % Sensor dots + FOV (recolored per frame below)
-dPlot = 4;
+dPlot = 2;
 scn2.drawSensors(ax, target, dPlot);
 
 rayLine = plot3(ax, nan, nan, nan, 'r-', 'LineWidth', 2);

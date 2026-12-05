@@ -1,7 +1,7 @@
 # Scenarios from Proposal
 
 - [x] S1: Fixed configuration, single sensor with 360 coverage, threat with 0 velocity.
-- [ ] S2: Fixed configuration, multiple sensors with limited coverage, threat with 0 velocity.
+- [x] S2: Fixed configuration, multiple sensors with limited coverage, threat with 0 velocity.
 - [ ] S3: S2 + multiple countermeasures, each with a dead zone where they are not permitted to engage. Select the correct countermeasure in addition to solving for the threat.
 - [ ] S4: Fixed configuration, multiple sensors and countermeasures with limited coverage, threat with velocity that possibly crosses the field of view of multiple subsystems.
 - [ ] S5: S2 with two vehicles. Threat spotted by vehicle Alpha and defeated by vehicle Bravo. Lock-out region to prevent crossfire.
