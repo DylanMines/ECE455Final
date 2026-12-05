@@ -7,14 +7,16 @@ classdef Tank
     end
 
     methods
-        function tank = Tank(len_mast, len_barrel, sensorArragement)
+        function tank = Tank(len_mast, len_barrel, sensorArragement, hide_cm2)
             %Construct an instance of this class. Usage: tnak(1) or tank(4)
             %   Create a new tank tankect. sensorArragement is either 1
             %   (360) or 4 (corners). 
             arguments
-                len_mast (1,1) double
-                len_barrel (1,1) double  
+                %Length of mast and barrel should remain 0.4 to line up with graphical elements
+                len_mast (1,1) double = 0.4
+                len_barrel (1,1) double = 0.4
                 sensorArragement (1,1) {mustBeMember(sensorArragement, [1, 4])} = 1
+                hide_cm2 (1,1) logical = false
             end
             % base
             tank.BodyTree = rigidBodyTree;
@@ -39,9 +41,13 @@ classdef Tank
             addSubtree(tank.BodyTree, "turret", cm1.BodyTree);
 
             % Countermeasure 2
-            cm2 = CM(len_mast, len_barrel, trvec2tform([-0.25 0 0.3]) * axang2tform([0 0 1 pi]), '_cm2');
-            addSubtree(tank.BodyTree, "turret", cm2.BodyTree);
-            tank.CMs = {cm1, cm2};
+            if ~hide_cm2
+                cm2 = CM(len_mast, len_barrel, trvec2tform([-0.25 0 0.3]) * axang2tform([0 0 1 pi]), '_cm2');
+                addSubtree(tank.BodyTree, "turret", cm2.BodyTree);
+                tank.CMs = {cm1, cm2};
+            else
+                tank.CMs = {cm1};
+            end
 
             % Sensors
                 if sensorArragement == 1
