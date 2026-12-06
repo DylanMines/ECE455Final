@@ -1,5 +1,5 @@
 %Change to 4 sensors whenever merged
-scn1 = Tank(0.4, 0.4, 1, false);
+scn3 = Tank(0.4, 0.4, 1, false);
 rng(57);
 %makes random target coords
 while true
@@ -15,30 +15,34 @@ end
 
 target = [x y z]; %input custom value here if you want
 
-target_turret_frame = scn1.sensor_to_turret(scn1.get_threat_report(target, homeConfiguration(scn1.BodyTree)), "sensor", homeConfiguration(scn1.BodyTree));
+[threat_report, sensors_idx] = scn3.get_threat_report(target); 
 
-%Choose CM based on target position
-available = scn1.can_intercept(target, "sensor", homeConfiguration(scn1.BodyTree));
-if available(1) && ~available(2)
-    cm = scn1.CMs{1};
-elseif ~available(1) && available(2)
-    cm = scn1.CMs{2};
-elseif available(1) && available(2)
-    turret_hull_hom = getTransform(scn1.BodyTree, homeConfiguration(scn1.BodyTree), 'turret', 'base');
-    target_hull = turret_hull_hom * cart2hom(target_turret_frame)';
-    if target_hull(1) >=0
-        cm = scn1.CMs{1};
+if ~isempty(sensors_idx)
+    %Choose CM based on target position
+    available = scn3.can_intercept(target, scn3.Sensors{sensors_idx(1)}.name, homeConfiguration(scn3.BodyTree));
+    if available(1) && ~available(2)
+        cm = scn3.CMs{1};
+    elseif ~available(1) && available(2)
+        cm = scn3.CMs{2};
+    elseif available(1) && available(2)
+        turret_hull_hom = getTransform(scn3.BodyTree, homeConfiguration(scn3.BodyTree), 'turret', 'base');
+        target_hull = turret_hull_hom * cart2hom(threat_report)';
+        if target_hull(1) >=0
+            cm = scn3.CMs{1};
+        else
+            cm = scn3.CMs{2};
+        end
     else
-        cm = scn1.CMs{2};
+        error('No available countermeasure can intercept the target.');
     end
 else
-    error('No available countermeasure can intercept the target.');
+    cm = scn3.CMs{1};
 end
 
 report_times = (0:0.5:40).';
 
 %static threat
-threat_reprts = ones(numel(report_times),1) * target_turret_frame;
+threat_reprts = ones(numel(report_times),1) * threat_report;
 
 t_step = 0.1;
 [t, q, qdot] = cm.sim_tracking(report_times, threat_reprts, t_step);
@@ -46,9 +50,9 @@ t_step = 0.1;
 %Draw stationary stuff, hull and target, etc.
 figure(2); clf
 ax = axes; 
-config = homeConfiguration(scn1.BodyTree);
+config = homeConfiguration(scn3.BodyTree);
 
-show(scn1.BodyTree, config, 'Parent', ax, 'PreservePlot', false);
+show(scn3.BodyTree, config, 'Parent', ax, 'PreservePlot', false);
 hold(ax, 'on');
 plot3(ax, target(1), target(2), target(3), ...
     'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
@@ -76,11 +80,11 @@ grid(ax, 'on');
 
 for k = 1:length(t)
     config(end-1:end) = q(:,k);
-    to_base = getTransform(scn1.BodyTree, config, 'turret', 'base');
-    show(scn1.BodyTree, config, 'Parent', ax, ...
+    to_base = getTransform(scn3.BodyTree, config, 'turret', 'base');
+    show(scn3.BodyTree, config, 'Parent', ax, ...
         'PreservePlot', false, 'FastUpdate', true);
 
-    [tip, ray_end] = cm.get_ray(q(:,k), target_turret_frame);
+    [tip, ray_end] = cm.get_ray(q(:,k), threat_report);
     %Convert to base frame, get_ray returns info in turret frame
     tip = hom2cart((to_base * cart2hom(tip)')');
     ray_end = hom2cart((to_base * cart2hom(ray_end)')');

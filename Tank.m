@@ -4,6 +4,8 @@ classdef Tank
     properties
         BodyTree
         CMs
+        Sensors
+        configuration
     end
 
     properties (Constant)
@@ -23,6 +25,7 @@ classdef Tank
                 sensorArragement (1,1) {mustBeMember(sensorArragement, [1, 4])} = 1
                 hide_cm2 (1,1) logical = false
             end
+
             % base
             tank.BodyTree = rigidBodyTree;
             tank.BodyTree.DataFormat = 'col';
@@ -54,32 +57,93 @@ classdef Tank
                 tank.CMs = {cm1};
             end
 
+            tank.configuration = homeConfiguration(tank.BodyTree);
+
             % Sensors
-                if sensorArragement == 1
-                    sensor = rigidBody("sensor");
-                    sensorJoint = rigidBodyJoint("sensorJoint","fixed");
-                    setFixedTransform(sensorJoint,trvec2tform([0, 0, 0.5]));
+            if sensorArragement == 1
+                sensor = rigidBody("sensor1");
+                sensorJoint = rigidBodyJoint("sensorJoint","fixed");
+                setFixedTransform(sensorJoint,trvec2tform([0, 0, 0.5]));
+                sensor.Joint = sensorJoint;
+                addBody(tank.BodyTree,sensor,"hull");
+                sensor1 = Sensor( ...
+                    "sensor1", ...
+                    getTransform( ...
+                        tank.BodyTree, ... 
+                        tank.configuration, ...
+                        'base', 'sensor1'), ...
+                    180);
+                tank.Sensors = {sensor1};
+            elseif sensorArragement == 4
+                for i = 1:4
+                    sensor = rigidBody("sensor" + i);
+                    sensorJoint = rigidBodyJoint("sensor" + i + "Joint","fixed");
+                    %translate to corner of tank
+                    %rotate so z+ is sensor center view and Y+ is up
+                    %this took me some struggles
+                    t3d_corner = [0.4 1.3 0.7;
+                                -0.4 1.3 0.7;
+                                -0.4 -1.2 0.5;
+                                0.4 -1.20 0.5];
+                    angle = (i-1)*pi/2 + pi/4;
+                    setFixedTransform( ...
+                        sensorJoint,trvec2tform(t3d_corner(i,:)) * ...
+                        eul2tform([angle, pi/2, pi/2], 'ZXY'));
+
                     sensor.Joint = sensorJoint;
                     addBody(tank.BodyTree,sensor,"hull");
-                elseif sensorArragement == 4
-                    for i = 1:4
-                        sensor = rigidBody("sensor" + i);
-                        sensorJoint = rigidBodyJoint("sensor" + i + "Joint","fixed");
-                        angle = (i-1)*pi/2 + pi/4;
-                        setFixedTransform(sensorJoint,trvec2tform([0.5*cos(angle), 0.5*sin(angle), 0.5]));
-                        sensor.Joint = sensorJoint;
-                        addBody(tank.BodyTree,sensor,"hull");
-                    end
+                    s = Sensor( ...
+                        "sensor"+i, ...
+                        getTransform( ...
+                            tank.BodyTree, ... 
+                            tank.configuration, ...
+                            "base", "sensor"+i), ...
+                        60);
+                    tank.Sensors{i} = s;
                 end
-
+            end
         end
-        function transform = getFrameTransform(tank, frame, configuration)
+
+        function set_tank_config(tank, configuration)
             arguments
                 tank (1,1) Tank
-                frame (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
+                configuration (1,:) double
             end
-            transform = getTransform(tank.BodyTree, configuration, 'base', frame);
+            tank.configuration = configuration;
+        end
+
+        function pos = get_sensor_pos()
+            pos = {};
+            for i = 1:numel(tank.Sensors)
+                pos{end+1} = tank.Sensors{i}.getPositionGPS();
+            end
+        end
+
+        function new_point = frame_transfer(tank, start_frame, end_frame, poi)
+            arguments
+                tank (1,1) Tank
+                start_frame (1,1) string
+                end_frame (1,1) string
+                poi (1,3) double
+            end
+            t = getTransform(tank.BodyTree, tank.configuration, ...
+                start_frame, end_frame);
+            new_point = t * [poi.'; 1];
+            new_point = new_point(1:3).';
+        end
+
+        function drawSensors(tank, ax, threat_gps, dPlot)
+            % Create-or-update every sensor's dot + FOV on ax, colored
+            % by whether that sensor currently detects threat_gps.
+            arguments
+                tank (1,1) Tank
+                ax (1,1) matlab.graphics.axis.Axes
+                threat_gps (1,3) double
+                dPlot (1,1) double {mustBePositive}
+            end
+            for i = 1:numel(tank.Sensors)
+                tank.Sensors{i}.drawFOV(ax, threat_gps, dPlot);
+            end
         end
 
         %Only use with 2 CMs, if 1 CM then assume 360 degree coverage
@@ -102,87 +166,34 @@ classdef Tank
             available = [cm1_available, cm2_available];
         end
 
-
-        %for now just for single 360 sensor
-        %returns threat as seen by sensor
-        function threat_report = get_threat_report(tank, threat_gps, configuration);
+        %returns threat in TURRET frame and name of sensors that see the threat
+        function [threat_report, sensors_idx] = get_threat_report(tank, threat_gps);
             arguments
                 tank (1,1) Tank
                 threat_gps (1,3) double
-                configuration = homeConfiguration(tank.BodyTree)
             end
-            sensor_transfrom = tank.getFrameTransform('sensor', configuration);
+            sensors_idx = [];
+            sensor_detects = {};
+            threat_report = NaN(1,3);
 
-            point_sensor = sensor_transfrom * [threat_gps.';1];
-            threat_report = point_sensor(1:3).';
+            for i = 1:numel(tank.Sensors)
+                s = tank.Sensors{i};
+                [detect, sensor_detect] = s.detect(threat_gps);
+                if detect
+                    sensors_idx(end+1) = i;
+                    sensor_detects{end+1} = sensor_detect;
+                    fprintf("%s spots threat @[%.3f, %.3f, %.3f] in its own frame\n", ...
+                        "sensor"+i, sensor_detect);
+                else
+                    fprintf("%s ~~NO THREAT~~\n", "sensor"+i);
+                end
+            end
+
+            if ~isempty(sensor_detects)
+                % first detect -> Turret Frame
+                threat_report = tank.frame_transfer( ...
+                    "sensor"+sensors_idx(1), "turret", sensor_detects{1});
+            end
         end      
-
-        function target_pos = get_targeting(tank, threat_report, cm, configuration);
-            arguments
-                tank (1,1) Tank
-                threat_report (1,3) double
-                cm (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-            cm_transfrom = getTransform(tank.BodyTree, configuration, 'sensor', cm);
-            point_report = cm_transfrom * [threat_report.' ; 1];
-            target_pos = point_report(1:3).';
-        end
-        
-        %CM targeting is done in base frame(turret once attached), convert sensor -> turret then input to CM targeting
-        function target_turret = sensor_to_turret(tank, target_sensor, sensor, configuration)
-            arguments
-                tank (1,1) Tank
-                target_sensor (1,3) double
-                sensor (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-
-            T_turret_sensor = getTransform( ...
-                tank.BodyTree, configuration, sensor, "turret");
-
-            point_turret = T_turret_sensor * [target_sensor.'; 1];
-            target_turret = point_turret(1:3).';
-        end
-
-        function thowaway_example_1(tank, threat_gps, configuration);
-            arguments
-                tank(1,1) Tank
-                threat_gps (1,3) double
-                configuration = homeConfiguration(tank.BodyTree)
-            end
-            fprintf("\nThreat at GPS [%.3f %.3f %.3f]\n", threat_gps);
-            threat_report = tank.get_threat_report(threat_gps, configuration);
-            fprintf("\nthreat seen by sensors at [%.3f %.3f %.3f]\n", threat_report);
-            target_pos = tank.get_targeting(threat_report, 'launcher_cm1', configuration);
-            fprintf("\nThreat at seen by Counter Measure 1 at [%.3f %.3f %.3f]\n", target_pos);
-
-            %check and display
-            checkT = getTransform(tank.BodyTree, configuration, 'launcher_cm1', 'base'); %cm to GPS
-            cm_pos = checkT(1:3, 4); %start
-            checkEnd = checkT * [target_pos.'; 1]; %end
-            
-            figure;
-            %show tank
-            ftank = show(tank.BodyTree, configuration);
-            hold(ftank, 'on');
-
-            %show threat
-            plot3(ftank, threat_gps(1), threat_gps(2), threat_gps(3), ...
-                'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
-            text(ftank, threat_gps(1), threat_gps(2), threat_gps(3), ' Threat');
-
-            %show trace
-            plot3(ftank, ...
-                [cm_pos(1), checkEnd(1)], ...
-                [cm_pos(2), checkEnd(2)], ...
-                [cm_pos(3), checkEnd(3)], ...
-                'r-', 'LineWidth', 2);
-
-            axis(ftank, 'equal');
-            axis(ftank, 'padded');
-            grid(ftank, 'on');
-            hold(ftank, 'off');
-        end
     end
 end
