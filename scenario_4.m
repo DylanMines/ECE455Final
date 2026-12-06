@@ -32,6 +32,19 @@ scn4.drawSensors(ax, moving(1,:), dPlot);
 threatMark = plot3(ax, moving(1,1), moving(1,2), moving(1,3), ...
     'ro', 'MarkerFaceColor', 'y', 'MarkerSize', 8);
 threatLabel = text(ax, moving(1,1), moving(1,2), moving(1,3), ' Threat');
+
+[planeY, planeZ] = meshgrid([-10 10], [0 10]);
+vertices = [ 5  0  0;
+             0  5  0;
+            -5  0  0;
+             0 -5  0;
+             0  0  5];
+
+patch(ax, 'Vertices', vertices, 'Faces', [1 2 5; 1 4 5], ...
+    'FaceColor', [0 1 1], 'FaceAlpha', 0.3);
+patch(ax, 'Vertices', vertices, 'Faces', [3 2 5; 3 4 5], ...
+    'FaceColor', [1 0 1], 'FaceAlpha', 0.3);
+
 axis(ax, 'equal');
 zlim(ax, [0, Inf]);
 
