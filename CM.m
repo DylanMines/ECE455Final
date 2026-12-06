@@ -144,11 +144,13 @@ methods
     end
 
     function xdot = controller(cm,t,x,threat_report)
+        fprintf("T= %d\t",t);
         q = x(1:2);
         qdot = x(3:4);
         
         if any(isnan(threat_report))
             q_d = q; %tracking lost, come to stop
+            fprintf("== No track ==\t");
         else
             q_d = cm.get_targeting(threat_report); %hmm how will tr get passed in??
         end
@@ -158,6 +160,7 @@ methods
 
         u = Kp * (q_d - q) - Kd * qdot; %<- @Team: feel free tp play with this
             % -Kp drives it away form desired
+        fprintf("U= %d\n", u);
         M = massMatrix(cm.BodyTree, q);
         G = gravityTorque(cm.BodyTree, q);
         C = velocityProduct(cm.BodyTree, q, qdot);
