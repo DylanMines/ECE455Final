@@ -147,6 +147,17 @@ methods
         fprintf("T= %d\t",t);
         q = x(1:2);
         qdot = x(3:4);
+
+        % update current position for rest of class
+        % This was a crazy bug
+            % before get_target would always inversKen from [0,0]
+            % there are more than one solution to inversKen
+            % when static threat, we would pick the same sol again and again
+            % But for moving targ...
+            % it could oscillate between the two
+            % these two have very different numeric qs
+            % which got the controller stuck in a loop
+        cm.set_pos(q);
         
         if any(isnan(threat_report))
             q_d = q; %tracking lost, come to stop
