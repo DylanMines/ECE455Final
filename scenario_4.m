@@ -47,8 +47,18 @@ for i = 1:N
 end
 
 %% Trim list for both CM based on lock outs
-cm1_TRs = threat_reports; % FIXME: reduce the set
-cm2_TRs = threat_reports; % FIXME: reduce the set
+
+cm1_TRs = NaN(N,3);
+cm2_TRs = NaN(N,3);
+for i = 1:N
+    available = scn4.can_intercept(threat_reports(i,:));
+    if available(1)
+        cm1_TRs(i,:) = threat_reports(i,:);
+    end
+    if available(2)
+        cm2_TRs(i,:) = threat_reports(i,:);
+    end
+end
 
 %% Run the control loop for both CMS
 t_step = 0.1;

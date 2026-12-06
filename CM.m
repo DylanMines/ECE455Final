@@ -157,7 +157,7 @@ methods
             % it could oscillate between the two
             % these two have very different numeric qs
             % which got the controller stuck in a loop
-        cm.set_pos(q);
+        cm.set_pos(q(1), q(2));
         
         if any(isnan(threat_report))
             q_d = q; %tracking lost, come to stop

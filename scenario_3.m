@@ -19,7 +19,7 @@ target = [x y z]; %input custom value here if you want
 
 if ~isempty(sensors_idx)
     %Choose CM based on target position
-    available = scn3.can_intercept(target, scn3.Sensors{sensors_idx(1)}.name, homeConfiguration(scn3.BodyTree));
+    available = scn3.can_intercept(target);
     if available(1) && ~available(2)
         cm = scn3.CMs{1};
     elseif ~available(1) && available(2)

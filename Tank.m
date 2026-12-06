@@ -147,16 +147,13 @@ classdef Tank
         end
 
         %Only use with 2 CMs, if 1 CM then assume 360 degree coverage
-        function available = can_intercept(tank, target_sensor, sensor, configuration)
+        function available = can_intercept(tank, threat_report)
             arguments
                 tank (1,1) Tank
-                target_sensor (1,3) double
-                sensor (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
+                threat_report (1,3) double
             end
-            T_hull_sensor = getTransform(tank.BodyTree, configuration, sensor, "hull");
-            target_hull_hom = T_hull_sensor * [target_sensor(:); 1];
-            p = target_hull_hom(1:3);
+            %threat_reports are in turret frame
+            p = tank.frame_transfer("turret", "base", threat_report).';
             H1 = tank.FOVNormals(1:2, :);
             H2 = tank.FOVNormals(3:4, :);
             K = tank.FOVThreshold * ones(2, 1);
