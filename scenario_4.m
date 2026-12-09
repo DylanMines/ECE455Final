@@ -1,5 +1,9 @@
 scn4 = Tank(0.4, 0.4, 4, false);
-%rng(21);
+%Correct runs:1 4 6 7 9 13 16 17
+%ODE stuck: 8
+%odd fails: 2 3 5 10 11 12 15 19 20
+% Top Attack: 14 18
+rng(20);
 %makes random target coords
 while true
     x = 20 * rand - 10;
