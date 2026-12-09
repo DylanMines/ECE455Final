@@ -51,6 +51,7 @@ methods
         barrelBody = rigidBody("barrel" + tag);
         barrelJoint = rigidBodyJoint(['pitchJoint', tag], "revolute");
         barrelJoint.JointAxis = [0 -1 0];
+        barrelJoint.PositionLimits = [-pi/2 pi/2]; % no flipping past vertical
         setFixedTransform(barrelJoint, trvec2tform([0 0 len_mast])); % gimbal at mast top
         barrelBody.Joint = barrelJoint;
         addVisual(barrelBody, "Mesh", "CMPitch.stl")
@@ -104,11 +105,16 @@ methods
             cm (1,1) CM
             threat_report (1,3) double
         end
+        base_to_mast = getTransform(cm.BodyTree, [0; 0], cm.BodyTree.BaseName, ['mast', cm.tag]);
+        threat_mast = base_to_mast * [threat_report.'; 1];
+        q_seed = [atan2(threat_mast(2), threat_mast(1)); atan2(threat_mast(3) - cm.len_mast, hypot(threat_mast(1), threat_mast(2)))];
+
         solver = generalizedInverseKinematics( ...
             "RigidBodyTree", cm.BodyTree, "ConstraintInputs", {"aiming"});
+        solver.SolverParameters.AllowRandomRestart = false;
         aimCstr = constraintAiming(['launcher', cm.tag]);
         aimCstr.TargetPoint = threat_report;
-        [q_target, solverInfo] = solver(cm.gimbal_q, aimCstr);
+        [q_target, solverInfo] = solver(q_seed, aimCstr);
         %TODO maybe we will care about solverInfo in some use case. TBD
         %TODO lock out region
     end

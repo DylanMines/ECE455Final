@@ -112,7 +112,10 @@ classdef Tank
             tank.configuration = configuration;
         end
 
-        function pos = get_sensor_pos()
+        function pos = get_sensor_pos(tank)
+            arguments
+                tank (1,1) Tank
+            end
             pos = {};
             for i = 1:numel(tank.Sensors)
                 pos{end+1} = tank.Sensors{i}.getPositionGPS();
@@ -147,22 +150,23 @@ classdef Tank
         end
 
         %Only use with 2 CMs, if 1 CM then assume 360 degree coverage
-        function available = can_intercept(tank, target_sensor, sensor, configuration)
+        function available = can_intercept(tank, target_turret)
             arguments
                 tank (1,1) Tank
-                target_sensor (1,3) double
-                sensor (1,1) string
-                configuration = homeConfiguration(tank.BodyTree)
+                target_turret (1,3) double
             end
-            T_hull_sensor = getTransform(tank.BodyTree, configuration, sensor, "hull");
-            target_hull_hom = T_hull_sensor * [target_sensor(:); 1];
-            p = target_hull_hom(1:3);
+            to_base = getTransform(tank.BodyTree, tank.configuration, 'turret', 'base');
+            zone_to_base = to_base;
+            zone_to_base(3,4) = 0;
+            target_base = to_base * [target_turret.'; 1];
+            target_zone = zone_to_base \ target_base;
+            p = target_zone(1:3);
             H1 = tank.FOVNormals(1:2, :);
             H2 = tank.FOVNormals(3:4, :);
             K = tank.FOVThreshold * ones(2, 1);
 
-            cm1_available = all(-H1 * p <= -K);
-            cm2_available = all(-H2 * p <= -K);
+            cm1_available = any(-H1 * p <= -K);
+            cm2_available = any(-H2 * p <= -K);
             available = [cm1_available, cm2_available];
         end
 
