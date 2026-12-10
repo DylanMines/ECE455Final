@@ -25,7 +25,7 @@ alpha = linspace(0, 1, N).';
 moving = target + alpha * (target_end - target);
 
 %%spawn tank
-figure(2); clf
+figure(1); clf
 ax = axes; 
 config = homeConfiguration(scn4.BodyTree);
 
@@ -93,6 +93,7 @@ rayLine2 = plot3(ax, NaN, NaN, NaN, 'b-', 'LineWidth', 2);
 
 distanceFromTarget1 = NaN(length(t), 3);
 distanceFromTarget2 = NaN(length(t), 3);
+plotter = Plotter(length(t_cm1));
 % config layout: [turret, cm1 yaw, cm1 pitch, cm2 yaw, cm2 pitch]
 for i = 1:length(t_cm1)
     tq = t_cm1(i);
@@ -117,7 +118,7 @@ for i = 1:length(t_cm1)
     %% active CM(s) draw ray
     if ~any(isnan(cm1_TR_now))
         [tip, ray_end] = ray_draw_helper(scn4, scn4.CMs{1}, config, q_cm1(:,i), cm1_TR_now);
-         distanceFromTarget1(i, :) = norm(ray_end - threat_gps_now);
+        plotter.recordDistance(norm(ray_end - threat_gps_now), 1, i)
         set(rayLine1, 'XData', [tip(1) ray_end(1)], ...
             'YData', [tip(2) ray_end(2)], 'ZData', [tip(3) ray_end(3)]);
     else
@@ -126,7 +127,7 @@ for i = 1:length(t_cm1)
     end
     if ~any(isnan(cm2_TR_now))
         [tip, ray_end] = ray_draw_helper(scn4, scn4.CMs{2}, config, q_cm2(:,i), cm2_TR_now);
-         distanceFromTarget2(i, :) = norm(ray_end - threat_gps_now);
+        plotter.recordDistance(norm(ray_end - threat_gps_now), 2, i)
         set(rayLine2, 'XData', [tip(1) ray_end(1)], ...
             'YData', [tip(2) ray_end(2)], 'ZData', [tip(3) ray_end(3)]);
     else
@@ -138,17 +139,7 @@ for i = 1:length(t_cm1)
     pause(0.01)
 end
 
-figure(3)
-subplot(2, 1, 1)
-plot(t*t_step, distanceFromTarget1, 'linewidth', 2)
-xlabel('$t$', 'Interpreter','latex')
-ylabel('$distanceFromTarget$', 'Interpreter','latex')
-
-subplot(2, 1, 2)
-plot(t*t_step, distanceFromTarget2, 'linewidth', 2)
-xlabel('$t$', 'Interpreter','latex')
-ylabel('$distanceFromTarget$', 'Interpreter','latex')
-
+plotter.plotResults(t, q, qdot, t_step)
 function [tip, ray_end] = ray_draw_helper(tank, cm, config, qcol, TRrow)
     to_base = getTransform(tank.BodyTree, config, 'turret', 'base');
     [tip, ray_end] = cm.get_ray(qcol, TRrow);

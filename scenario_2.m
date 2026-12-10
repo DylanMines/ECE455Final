@@ -1,5 +1,5 @@
 scn2 = Tank(0.4, 0.4, 4, true);
-%rng(21);
+rng(13);
 %makes random target coords
 while true
     x = 20 * rand - 10;
@@ -49,7 +49,7 @@ zlim(ax, [0, Inf]);
 %xlim(ax, [-10 10]); ylim(ax, [-10 10]); zlim(ax, [0 10]);
 grid(ax, 'on');
 
-distanceFromTarget = zeros(length(t), 3);
+plotter = Plotter(length(t));
 for k = 1:length(t)
     config(end-1:end) = q(:,k);
     to_base = getTransform(scn2.BodyTree, config, 'turret', 'base');
@@ -62,7 +62,7 @@ for k = 1:length(t)
         % NaN threat_report gets invisable line?
     tip = hom2cart((to_base * cart2hom(tip)')');
     ray_end = hom2cart((to_base * cart2hom(ray_end)')');
-    distanceFromTarget(k, :) = norm(ray_end - target);
+    plotter.recordDistance(norm(ray_end - target), 1, k)
     set(rayLine, ...
         'XData', [tip(1) ray_end(1)], ...
         'YData', [tip(2) ray_end(2)], ...
@@ -71,24 +71,7 @@ for k = 1:length(t)
     drawnow limitrate
     pause(0.01)
 end
-
-disp("Total time to intercept: ")
-disp(length(t)*t_step)
-% plot results
-figure(2)
-subplot(2,1,1)
-plot(t,q,'linewidth',2)
-legend('$q_1$', '$q_2$', 'interpreter', 'latex')
-subplot(2,1,2)
-plot(t,qdot,'linewidth',2)
-xlabel('$t$', 'Interpreter','latex')
-legend('$\dot{q}_1$', '$\dot{q}_2$', 'interpreter', 'latex')
-
-figure(3)
-plot(t*t_step, distanceFromTarget, 'linewidth', 2)
-legend('$distance$', 'interpreter', 'latex')
-xlabel('$t$', 'Interpreter','latex')
-
+plotter.plotResults(t, q, qdot, t_step)
 
 %%TODO: fig that is zoom in of moving CM
 %%TODO: Hw9 style q and qdot plots + aim error plot

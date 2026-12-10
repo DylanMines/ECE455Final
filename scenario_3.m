@@ -1,7 +1,7 @@
 %Change to 4 sensors whenever merged
 % done - Dylan
 scn3 = Tank(0.4, 0.4, 4, false);
-rng(57);
+rng(13);
 %makes random target coords
 while true
     x = 20 * rand - 10;
@@ -81,6 +81,8 @@ axis(ax, 'equal');
 %xlim(ax, [-10 10]); ylim(ax, [-10 10]); zlim(ax, [0 10]);
 grid(ax, 'on');
 
+plotter = Plotter(length(t));
+
 for k = 1:length(t)
     config(end-1:end) = q(:,k);
     to_base = getTransform(scn3.BodyTree, config, 'turret', 'base');
@@ -90,6 +92,7 @@ for k = 1:length(t)
     scn2.drawSensors(ax, target, dPlot);
 
     [tip, ray_end] = cm.get_ray(q(:,k), threat_report);
+    plotter.recordDistance(norm(ray_end - target), 1, k)
     %Convert to base frame, get_ray returns info in turret frame
     tip = hom2cart((to_base * cart2hom(tip)')');
     ray_end = hom2cart((to_base * cart2hom(ray_end)')');
@@ -101,3 +104,5 @@ for k = 1:length(t)
     drawnow limitrate
     pause(0.01)
 end
+
+plotter.plotResults(t, q, qdot, t_step)
