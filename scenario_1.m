@@ -1,5 +1,5 @@
 scn1 = Tank(0.4, 0.4, 1, true);
-rng(21);
+rng(13);
 %makes random target coords
 while true
     x = 20 * rand - 10;
@@ -12,7 +12,7 @@ while true
     end
 end
 
-target = [x y z]; %input custom value here if you want
+target = [-5.5540, -5.2492, 8.2428]; %input custom value here if you want
 
 [threat_report, sensors] = scn1.get_threat_report(target); 
 fprintf("%s spotted threat @[%.3f, %.3f, %.3f] in TURRET Frame\n", ...

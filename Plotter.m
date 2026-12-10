@@ -23,35 +23,26 @@ classdef Plotter < handle
             disp("Total time to intercept: ")
             disp(length(t)*t_step)
             % plot results
-            numCM = 1;
-            if any(obj.distanceFromTarget(:, 2))
-                numCM = 2;
-            end
             figure(2)
-            subplot(2 + numCM,1,1)
+            subplot(3,1,1)
             plot(t,q,'linewidth',2)
             title("Configuration Q")
             xlabel('$t$', 'Interpreter','latex')
-            legend('$q_1$', '$q_2$', 'interpreter', 'latex')
+            legend('$q_1 (CM1)$', '$q_2 (CM1)$', '$q_1 (CM2)$', '$q_2 (CM2)$', 'interpreter', 'latex')
 
-            subplot(2 + numCM,1,2)
+            subplot(3,1,2)
             plot(t,qdot,'linewidth',2)
-            title("Configuration Q dot")
+            title("Configuration /dot{Q}")
             xlabel('$t$', 'Interpreter','latex')
-            legend('$\dot{q}_1$', '$\dot{q}_2$', 'interpreter', 'latex')
-            subplot(2 + numCM,1,3)
-            plot(t*t_step, obj.distanceFromTarget(:, 1), 'linewidth', 2)
+            legend('$\dot{q}_1(CM1)$', '$\dot{q}_2$(CM1)', '$\dot{q}_1 (CM2)$', '$\dot{q}_2(CM2)$', 'interpreter', 'latex')
+            subplot(3,1,3)
+
+            plot(t*t_step, obj.distanceFromTarget, 'linewidth', 2)
+            legend('$(CM1)$', '$(CM2)$', 'interpreter', 'latex')
             title("Distance error of targetting")
             xlabel('$t$', 'Interpreter','latex')
             ylabel('$distanceFromTarget$', 'Interpreter','latex')
 
-            if numCM == 2
-                subplot(2 + numCM,1,4)
-                plot(t*t_step, obj.distanceFromTarget(:, 2), 'linewidth', 2)
-                title("Distance error of targetting")
-                xlabel('$t$', 'Interpreter','latex')
-                ylabel('$distanceFromTarget$', 'Interpreter','latex')
-            end
         end
     end
 end

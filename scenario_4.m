@@ -15,8 +15,7 @@ while true
         break
     end
 end
-
-target = [x y z]; %input custom value here if you want
+target = [-5.5540, -5.2492, 8.2428]; %input custom value here if you want
 target_end = [0,0,0]; %end at tank
     % but could be fun to do a cross shot and watch the hand off??
 report_times = (0:0.5:40).';
@@ -139,7 +138,7 @@ for i = 1:length(t_cm1)
     pause(0.01)
 end
 
-plotter.plotResults(t, q, qdot, t_step)
+plotter.plotResults(t_cm1, [q_cm1; q_cm2], [qdot_cm1; qdot_cm2], t_step)
 function [tip, ray_end] = ray_draw_helper(tank, cm, config, qcol, TRrow)
     to_base = getTransform(tank.BodyTree, config, 'turret', 'base');
     [tip, ray_end] = cm.get_ray(qcol, TRrow);

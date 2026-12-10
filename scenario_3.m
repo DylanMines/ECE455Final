@@ -14,7 +14,7 @@ while true
     end
 end
 
-target = [x y z]; %input custom value here if you want
+target = [-5.5540, -5.2492, 8.2428]; %input custom value here if you want
 
 [threat_report, sensors_idx] = scn3.get_threat_report(target); 
 
