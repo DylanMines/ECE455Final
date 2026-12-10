@@ -14,8 +14,6 @@ end
 
 target = [x y z]; %input custom value here if you want
 
-
-
 [threat_report, sensors] = scn1.get_threat_report(target); 
 fprintf("%s spotted threat @[%.3f, %.3f, %.3f] in TURRET Frame\n", ...
     sensors(1), threat_report);
@@ -60,6 +58,7 @@ for k = 1:length(t)
     %Convert to base frame, get_ray returns info in turret frame
     tip = hom2cart((to_base * cart2hom(tip)')');
     ray_end = hom2cart((to_base * cart2hom(ray_end)')');
+    disp(norm(ray_end - target))
     plotter.recordDistance(norm(ray_end - target), 1, k)
 
     set(rayLine, ...

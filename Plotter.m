@@ -10,21 +10,24 @@ classdef Plotter
         function obj = Plotter(size)
             %PLOTTER Construct an instance of this class
             %   Detailed explanation goes here
-            obj.distanceFromTarget = NaN(2, size, 3);
+            obj.distanceFromTarget = NaN(size, 2);
         end
 
-        function recordDistance(obj, distance, index, time)
+        function obj = recordDistance(obj, distance, index, time)
             %METHOD1 Summary of this method goes here
             %   Detailed explanation goes here
-            obj.distanceFromTarget(index, time, :) = distance;
+            disp(distance)
+            obj.distanceFromTarget(time, index) = distance;
+            obj.distanceFromTarget(time, index)
         end
 
-        function plotResults(obj, t, q, qdot, t_step)
+        function obj = plotResults(obj, t, q, qdot, t_step)
             disp("Total time to intercept: ")
             disp(length(t)*t_step)
             % plot results
             numCM = 1;
-            if any(obj.distanceFromTarget(2, :, :))
+            disp(obj.distanceFromTarget)
+            if any(obj.distanceFromTarget(:, 2))
                 numCM = 2;
             end
             figure(2)
@@ -37,15 +40,14 @@ classdef Plotter
             plot(t,qdot,'linewidth',2)
             xlabel('$t$', 'Interpreter','latex')
             legend('$\dot{q}_1$', '$\dot{q}_2$', 'interpreter', 'latex')
-            disp(obj.distanceFromTarget(1, :, :))
             subplot(2 + numCM,1,3)
-            plot(t*t_step, obj.distanceFromTarget(1, :, :), 'linewidth', 2)
+            plot(t*t_step, obj.distanceFromTarget(:, 1), 'linewidth', 2)
             xlabel('$t$', 'Interpreter','latex')
             ylabel('$distanceFromTarget$', 'Interpreter','latex')
 
             if numCM == 2
                 subplot(2 + numCM,1,4)
-                plot(t*t_step, obj.distanceFromTarget(2, :, :), 'linewidth', 2)
+                plot(t*t_step, obj.distanceFromTarget(:, 2), 'linewidth', 2)
                 xlabel('$t$', 'Interpreter','latex')
                 ylabel('$distanceFromTarget$', 'Interpreter','latex')
             end
