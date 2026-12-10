@@ -88,7 +88,7 @@ methods
             cm (1,1) CM
             q (2,1) double
             threat_Fmount (1,3) double % threat in CM mount frame
-            overshoot (1,1) double = 1.1
+            overshoot (1,1) double = 1
         end
         % forward kinematics to get tip
         T = getTransform(cm.BodyTree, q, ['launcher', cm.tag], cm.BodyTree.BaseName);

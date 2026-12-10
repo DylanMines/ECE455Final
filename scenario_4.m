@@ -3,7 +3,7 @@ scn4 = Tank(0.4, 0.4, 4, false);
 %ODE stuck: 8
 %odd fails: 2 3 5 10 11 12 15 19 20
 % Top Attack: 14 18
-rng(20);
+rng(13);
 %makes random target coords
 while true
     x = 20 * rand - 10;
@@ -91,6 +91,8 @@ hold(ax, 'on');
 rayLine1 = plot3(ax, NaN, NaN, NaN, 'r-', 'LineWidth', 2);
 rayLine2 = plot3(ax, NaN, NaN, NaN, 'b-', 'LineWidth', 2);
 
+distanceFromTarget1 = NaN(length(t), 3);
+distanceFromTarget2 = NaN(length(t), 3);
 % config layout: [turret, cm1 yaw, cm1 pitch, cm2 yaw, cm2 pitch]
 for i = 1:length(t_cm1)
     tq = t_cm1(i);
@@ -115,22 +117,37 @@ for i = 1:length(t_cm1)
     %% active CM(s) draw ray
     if ~any(isnan(cm1_TR_now))
         [tip, ray_end] = ray_draw_helper(scn4, scn4.CMs{1}, config, q_cm1(:,i), cm1_TR_now);
+         distanceFromTarget1(i, :) = norm(ray_end - threat_gps_now);
         set(rayLine1, 'XData', [tip(1) ray_end(1)], ...
             'YData', [tip(2) ray_end(2)], 'ZData', [tip(3) ray_end(3)]);
     else
+        %distanceFromTarget1(i, :) = -1;
         set(rayLine1, 'XData', [NaN NaN], 'YData', [NaN NaN], 'ZData', [NaN NaN]);
     end
     if ~any(isnan(cm2_TR_now))
         [tip, ray_end] = ray_draw_helper(scn4, scn4.CMs{2}, config, q_cm2(:,i), cm2_TR_now);
+         distanceFromTarget2(i, :) = norm(ray_end - threat_gps_now);
         set(rayLine2, 'XData', [tip(1) ray_end(1)], ...
             'YData', [tip(2) ray_end(2)], 'ZData', [tip(3) ray_end(3)]);
     else
+        %distanceFromTarget2(i, :) = -1;
         set(rayLine2, 'XData', [NaN NaN], 'YData', [NaN NaN], 'ZData', [NaN NaN]);
     end
 
     drawnow limitrate
     pause(0.01)
 end
+
+figure(3)
+subplot(2, 1, 1)
+plot(t*t_step, distanceFromTarget1, 'linewidth', 2)
+xlabel('$t$', 'Interpreter','latex')
+ylabel('$distanceFromTarget$', 'Interpreter','latex')
+
+subplot(2, 1, 2)
+plot(t*t_step, distanceFromTarget2, 'linewidth', 2)
+xlabel('$t$', 'Interpreter','latex')
+ylabel('$distanceFromTarget$', 'Interpreter','latex')
 
 function [tip, ray_end] = ray_draw_helper(tank, cm, config, qcol, TRrow)
     to_base = getTransform(tank.BodyTree, config, 'turret', 'base');
