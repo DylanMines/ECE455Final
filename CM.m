@@ -9,6 +9,7 @@ classdef CM < handle
 properties
     BodyTree
     gimbal_q      % [yaw; pitch] last commanded configuration (col format)
+    last_desired_q% might stablize the invers kenimatics
     len_mast      % mount point -> elevation gimbal (vertical offset)
     len_barrel    % elevation gimbal -> muzzle / tool origin
     tag           % unique identifier for this CM instance
@@ -70,6 +71,7 @@ methods
         cm.BodyTree.Gravity = [0 0 -9.81];
 
         cm.gimbal_q = [0; 0];
+        cm.last_desired_q = cm.gimbal_q;
     end
 
     function cm = set_pos(cm, yaw, pitch)
@@ -108,9 +110,11 @@ methods
             "RigidBodyTree", cm.BodyTree, "ConstraintInputs", {"aiming"});
         aimCstr = constraintAiming(['launcher', cm.tag]);
         aimCstr.TargetPoint = threat_report;
+        % [q_target, solverInfo] = solver(cm.last_desired_q, aimCstr);
         [q_target, solverInfo] = solver(cm.gimbal_q, aimCstr);
-        %TODO maybe we will care about solverInfo in some use case. TBD
-        %TODO lock out region
+        cm.last_desired_q = q_target;
+
+        % using last desired_q fixed some of the stuck ode runs, but broke tracking
     end
 
     function [t,q,qdot] = sim_tracking(cm, report_times, threat_reports, t_step)

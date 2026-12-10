@@ -158,8 +158,8 @@ classdef Tank
             H2 = tank.FOVNormals(3:4, :);
             K = tank.FOVThreshold * ones(2, 1);
 
-            cm1_available = all(-H1 * p <= -K);
-            cm2_available = all(-H2 * p <= -K);
+            cm1_available = any(-H1 * p <= -K);
+            cm2_available = any(-H2 * p <= -K);
             available = [cm1_available, cm2_available];
         end
 
