@@ -1,5 +1,6 @@
 %Change to 4 sensors whenever merged
-scn3 = Tank(0.4, 0.4, 1, false);
+% done - Dylan
+scn3 = Tank(0.4, 0.4, 4, false);
 rng(57);
 %makes random target coords
 while true
@@ -51,6 +52,8 @@ t_step = 0.1;
 figure(2); clf
 ax = axes; 
 config = homeConfiguration(scn3.BodyTree);
+dPlot = 2;
+scn3.drawSensors(ax, target, dPlot);
 
 show(scn3.BodyTree, config, 'Parent', ax, 'PreservePlot', false);
 hold(ax, 'on');
@@ -83,6 +86,8 @@ for k = 1:length(t)
     to_base = getTransform(scn3.BodyTree, config, 'turret', 'base');
     show(scn3.BodyTree, config, 'Parent', ax, ...
         'PreservePlot', false, 'FastUpdate', true);
+    % comment to hide sensors
+    scn2.drawSensors(ax, target, dPlot);
 
     [tip, ray_end] = cm.get_ray(q(:,k), threat_report);
     %Convert to base frame, get_ray returns info in turret frame
